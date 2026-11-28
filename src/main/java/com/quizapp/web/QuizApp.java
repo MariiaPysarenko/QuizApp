@@ -60,7 +60,7 @@ public final class QuizApp {
 
         Router router = new Router();
         new AuthController(authService, currentUser).routes(router);
-        new QuizController(quizService, importService, currentUser).routes(router);
+        new QuizController(quizService, importService, googleForms, currentUser).routes(router);
         new AttemptController(attemptService, quizService, currentUser).routes(router);
         new PracticeController(practiceService, currentUser).routes(router);
         return new QuizApp(router);

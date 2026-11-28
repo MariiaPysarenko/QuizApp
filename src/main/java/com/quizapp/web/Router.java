@@ -3,6 +3,7 @@ package com.quizapp.web;
 import com.quizapp.common.AccessDeniedException;
 import com.quizapp.common.ConflictException;
 import com.quizapp.common.NotFoundException;
+import com.quizapp.common.ServiceUnavailableException;
 import com.quizapp.common.UnauthorizedException;
 import com.quizapp.common.ValidationException;
 import com.quizapp.quiz.InvalidQuizException;
@@ -62,6 +63,8 @@ public class Router {
             return ApiResponse.error(404, e.getMessage());
         } catch (ConflictException e) {
             return ApiResponse.error(409, e.getMessage());
+        } catch (ServiceUnavailableException e) {
+            return ApiResponse.error(503, e.getMessage());
         } catch (RuntimeException e) {
             // Деталі — лише в журнал сервера: клієнту не варто бачити внутрішню будову системи.
             LOG.log(Level.SEVERE, "Помилка під час обробки " + request.method() + " " + request.path(), e);
