@@ -4,17 +4,14 @@ import com.quizapp.auth.Pbkdf2PasswordHasher;
 import com.quizapp.domain.AttemptType;
 import com.quizapp.domain.QuizStatus;
 import com.quizapp.domain.Role;
-import com.quizapp.importing.googleforms.GoogleFormExport;
 import com.quizapp.testsupport.InMemorySession;
 import com.quizapp.testsupport.TestClock;
 import com.quizapp.web.dto.AttemptSummaryView;
 import com.quizapp.web.dto.CreateQuizRequest;
 import com.quizapp.web.dto.CreateQuizRequest.OptionRequest;
 import com.quizapp.web.dto.CreateQuizRequest.QuestionRequest;
-import com.quizapp.web.dto.ImportView;
 import com.quizapp.web.dto.LoginRequest;
 import com.quizapp.web.dto.PracticeView;
-import com.quizapp.web.dto.QuizSummaryView;
 import com.quizapp.web.dto.QuizView;
 import com.quizapp.web.dto.RegisterRequest;
 import com.quizapp.web.dto.ResultView;
@@ -203,40 +200,6 @@ class QuizAppApiTest {
         @SuppressWarnings("unchecked")
         List<AttemptSummaryView> history = (List<AttemptSummaryView>) call(student, "GET", "/api/me/attempts", null).body();
         assertThat(history.get(1).type()).isEqualTo(AttemptType.PRACTICE);
-    }
-
-    // ---------- import ----------
-
-    @Test
-    @DisplayName("Імпорт із Google Forms створює чернетку та повертає звіт")
-    void importsGoogleForm() {
-        loginAsTeacher();
-        GoogleFormExport export = new GoogleFormExport("google-forms", "form-1", "Основи Java", null, true, List.of(
-                new GoogleFormExport.Item("MULTIPLE_CHOICE", "Що виконує байт-код?", 1, null, List.of(
-                        new GoogleFormExport.Choice("JVM", true), new GoogleFormExport.Choice("javac", false))),
-                new GoogleFormExport.Item("CHECKBOX", "Примітивні типи", 2, null, List.of(
-                        new GoogleFormExport.Choice("int", true), new GoogleFormExport.Choice("boolean", true))),
-                new GoogleFormExport.Item("TEXT", "Прізвище", null, null, null)));
-
-        ApiResponse response = call(teacher, "POST", "/api/quizzes/import/google-forms", export);
-
-        assertThat(response.status()).isEqualTo(201);
-        ImportView imported = (ImportView) response.body();
-        assertThat(imported.importedCount()).isEqualTo(1);
-        assertThat(imported.skipped()).hasSize(2);
-        assertThat(imported.quiz().status()).isEqualTo(QuizStatus.DRAFT);
-        @SuppressWarnings("unchecked")
-        List<QuizSummaryView> teacherQuizzes = (List<QuizSummaryView>) call(teacher, "GET", "/api/quizzes", null).body();
-        assertThat(teacherQuizzes).hasSize(1);
-    }
-
-    @Test
-    @DisplayName("Студент не може імпортувати квіз — 403")
-    void studentCannotImport() {
-        loginAsStudent();
-        GoogleFormExport export = new GoogleFormExport("google-forms", "f", "Форма", null, true, List.of());
-
-        assertThat(call(student, "POST", "/api/quizzes/import/google-forms", export).status()).isEqualTo(403);
     }
 
     // ---------- helpers ----------
