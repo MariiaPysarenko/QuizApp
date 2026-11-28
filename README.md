@@ -43,6 +43,31 @@ CREATE DATABASE quizapp_test OWNER quizapp;
 
 Тестова база очищається перед кожним тестом — не вказуйте в `TEST_DB_URL` робочу базу.
 
+## Імпорт через Google Forms API
+
+Викладач імпортує квіз за посиланням на Google Form через Google Forms API:
+`POST /api/quizzes/import/google-forms-api` з тілом `{"formUrl": "https://docs.google.com/forms/d/<id>/edit"}`.
+Імпортуються запитання «Один із списку» та «Спадний список» з позначеною правильною відповіддю;
+інші типи пропускаються, причина є у звіті. Квіз створюється чернеткою.
+
+Налаштування (один раз):
+
+1. [Google Cloud Console](https://console.cloud.google.com): створіть проєкт, увімкніть **Google Forms API**.
+2. **Google Auth Platform**: налаштуйте екран згоди (Audience — External) і додайте свій Gmail у **Test users**.
+3. **Clients → Create client → Desktop app**, завантажте JSON і збережіть **поза репозиторієм**, напр. `C:\Users\<ви>\QuizApp_secrets\credentials.json`.
+4. Задайте змінну `GOOGLE_CREDENTIALS` з повним шляхом до цього файлу.
+
+Під час першого імпорту на комп'ютері з сервером відкриється браузер для входу в Google; токени зберігаються в
+`~/.quizapp/google-tokens` (змінна `GOOGLE_TOKENS_DIR`). Доступ лише на читання форм (`forms.body.readonly`).
+Імпортувати можна форми, до яких має доступ акаунт, через який виконано вхід. Посилання «для відповідей»
+(`/forms/d/e/.../viewform`) не підходить — потрібне посилання на редагування.
+
+Швидка перевірка, коли сервер запущено:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File demo\import-google-form.ps1 -FormUrl "https://docs.google.com/forms/d/<id>/edit"
+```
+
 ## Запуск застосунку
 
 PowerShell, у корені проєкту:
@@ -59,7 +84,7 @@ mvn compile exec:java
 
 В IntelliJ IDEA: запустіть клас `com.quizapp.Main`, а змінні задайте в
 Run → Edit Configurations → Environment variables, наприклад:
-`TEACHER_INVITE_CODE=teacher-2026;DB_URL=jdbc:postgresql://localhost:5432/quizapp;DB_USER=quizapp;DB_PASSWORD=quizapp`.
+`TEACHER_INVITE_CODE=teacher-2026;DB_URL=jdbc:postgresql://localhost:5432/quizapp;DB_USER=quizapp;DB_PASSWORD=quizapp;GOOGLE_CREDENTIALS=C:\Users\<ви>\QuizApp_secrets\credentials.json`.
 
 ## Демонстрація
 
@@ -69,8 +94,9 @@ Run → Edit Configurations → Environment variables, наприклад:
 powershell -ExecutionPolicy Bypass -File demo\demo.ps1
 ```
 
-Скрипт проходить увесь сценарій: реєстрація, імпорт із Google Forms, створення та публікація квізу,
+Скрипт проходить увесь сценарій: реєстрація, створення та публікація квізу,
 проходження, перевірка прав доступу, робота над помилками, історія спроб.
+Імпорт із Google Forms — окремий скрипт `demo\import-google-form.ps1` (див. вище).
 
 ## API
 
@@ -82,10 +108,10 @@ powershell -ExecutionPolicy Bypass -File demo\demo.ps1
 | GET | `/api/quizzes`, `/api/quizzes/{id}` | користувач |
 | POST | `/api/quizzes` | викладач |
 | POST | `/api/quizzes/{id}/publish` | автор квізу |
-| POST | `/api/quizzes/import/google-forms` | викладач |
+| POST | `/api/quizzes/import/google-forms-api` | викладач |
 | POST | `/api/quizzes/{id}/attempts` | студент |
 | POST | `/api/attempts/{id}/submit` | власник спроби |
 | GET | `/api/me/attempts` | студент |
 | GET | `/api/me/practice`, POST `/api/me/practice/submit` | студент |
 
-Помилки повертаються як `{"error": "..."}` з кодами 400, 401, 403, 404, 405, 409.
+Помилки повертаються як `{"error": "..."}` з кодами 400, 401, 403, 404, 405, 409, 503.

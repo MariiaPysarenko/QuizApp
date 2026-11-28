@@ -7,6 +7,7 @@
 #      powershell -ExecutionPolicy Bypass -File demo\demo.ps1
 #
 # Скрипт можна запускати кілька разів поспіль: щоразу створюються нові користувачі.
+# Імпорт із Google Forms показується окремо: demo\import-google-form.ps1 (потрібен вхід у Google).
 
 param(
     [string]$BaseUrl = "http://localhost:8080/api",
@@ -16,7 +17,6 @@ param(
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$root = Split-Path -Parent $PSScriptRoot
 $stamp = Get-Date -Format "HHmmss"
 $password = "secret-password"
 
@@ -92,19 +92,7 @@ ExpectError "Вхід з невірним паролем" {
     Call POST "/auth/login" (New-Object Microsoft.PowerShell.Commands.WebRequestSession) @{ email = $studentEmail; password = "wrong-password" }
 }
 
-# ---------- 2. Імпорт із Google Forms ----------
-
-Step "Імпорт із Google Forms (Adapter)"
-$export = Get-Content -Raw -Encoding UTF8 (Join-Path $root "tools\google-forms-export\example.quizapp.json")
-$imported = Call POST "/quizzes/import/google-forms" $teacher $export
-Write-Host "  Квіз «$($imported.quiz.title)» (id $($imported.quiz.id), $($imported.quiz.status))"
-Write-Host "  Імпортовано запитань: $($imported.importedCount)"
-foreach ($s in $imported.skipped) {
-    Write-Host "  Пропущено #$($s.position) «$($s.title)»: $($s.reason)" -ForegroundColor Yellow
-}
-Call POST "/quizzes/$($imported.quiz.id)/publish" $teacher | Out-Null
-
-# ---------- 3. Створення квізу вручну ----------
+# ---------- 2. Створення квізу вручну ----------
 
 Step "Викладач створює квіз (Builder) і публікує його"
 $quiz = Call POST "/quizzes" $teacher @{
@@ -125,7 +113,7 @@ Call POST "/quizzes/$($quiz.id)/publish" $teacher | Out-Null
 Write-Host "  Опубліковано"
 ExpectError "Студент створює квіз" { Call POST "/quizzes" $student @{ title = "x" } }
 
-# ---------- 4. Проходження ----------
+# ---------- 3. Проходження ----------
 
 Step "Студент бачить опубліковані квізи"
 foreach ($q in (Call GET "/quizzes" $student)) {
@@ -151,7 +139,7 @@ ExpectError "Повторне надсилання тієї самої спро�
     Call POST "/attempts/$($attempt.attemptId)/submit" $student @{ answers = @() }
 }
 
-# ---------- 5. Робота над помилками ----------
+# ---------- 4. Робота над помилками ----------
 
 Step "Робота над помилками"
 $practice = Call GET "/me/practice" $student
@@ -165,7 +153,7 @@ ShowResult $practiceResult
 $left = (Call GET "/me/practice" $student).questions
 Write-Host "  Запитань у добірці після практики: $(@($left).Count)"
 
-# ---------- 6. Історія ----------
+# ---------- 5. Історія ----------
 
 Step "Історія спроб студента"
 foreach ($a in (Call GET "/me/attempts" $student)) {

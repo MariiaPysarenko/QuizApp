@@ -2,6 +2,9 @@ package com.quizapp;
 
 import com.quizapp.auth.PasswordHasher;
 import com.quizapp.auth.Pbkdf2PasswordHasher;
+import com.quizapp.importing.googleforms.api.GoogleFormsClient;
+import com.quizapp.importing.googleforms.api.GoogleOAuthTokenProvider;
+import com.quizapp.importing.googleforms.api.HttpGoogleFormsClient;
 import com.quizapp.persistence.jdbc.Database;
 import com.quizapp.persistence.jdbc.JdbcAttemptRepository;
 import com.quizapp.persistence.jdbc.JdbcQuizRepository;
@@ -20,6 +23,7 @@ import java.time.Clock;
 /**
  * Запуск Quiz App: вбудований Tomcat з одним сервлетом для {@code /api/*}.
  * Якщо задано DB_URL — дані в PostgreSQL, інакше — у пам'яті.
+ * Якщо задано GOOGLE_CREDENTIALS — увімкнено імпорт через Google Forms API.
  */
 public final class Main {
 
@@ -51,14 +55,25 @@ public final class Main {
     private static QuizApp createApp(AppConfig config) {
         PasswordHasher hasher = new Pbkdf2PasswordHasher();
         Clock clock = Clock.systemUTC();
+        GoogleFormsClient googleForms = createGoogleFormsClient(config);
         if (!config.usesDatabase()) {
             System.out.println("Дані зберігаються в пам'яті й зникнуть після зупинки сервера (DB_URL не задано).");
-            return QuizApp.inMemory(hasher, config.teacherInviteCode(), clock);
+            return QuizApp.inMemory(hasher, config.teacherInviteCode(), clock, googleForms);
         }
         Database database = new Database(config.dbUrl(), config.dbUser(), config.dbPassword());
         new SchemaInitializer(database).run();
         System.out.println("Дані зберігаються в PostgreSQL: " + config.dbUrl());
         return QuizApp.create(new JdbcQuizRepository(database), new JdbcAttemptRepository(database),
-                new JdbcUserRepository(database), hasher, config.teacherInviteCode(), clock);
+                new JdbcUserRepository(database), hasher, config.teacherInviteCode(), clock, googleForms);
+    }
+
+    private static GoogleFormsClient createGoogleFormsClient(AppConfig config) {
+        if (!config.usesGoogleFormsApi()) {
+            System.out.println("Імпорт через Google Forms API вимкнено (GOOGLE_CREDENTIALS не задано).");
+            return null;
+        }
+        System.out.println("Імпорт через Google Forms API увімкнено. Під час першого імпорту відкриється браузер для входу в Google.");
+        return new HttpGoogleFormsClient(
+                new GoogleOAuthTokenProvider(Path.of(config.googleCredentials()), config.googleTokensDir()));
     }
 }
