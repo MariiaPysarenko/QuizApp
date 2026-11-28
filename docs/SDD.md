@@ -8,7 +8,7 @@ Quiz App — вебзастосунок для тестування, автом�
 
 **Межі першої версії (MVP):** створення та імпорт квізів, проходження з автоматичним оцінюванням, історія спроб, робота над помилками, результати для викладача, розмежування доступу за ролями.
 
-**Поза скоупом першої версії:** гейміфікація (XP, досягнення, серії), рейтинг студентів, статистика за категоріями, імпорт через Google Forms API з OAuth, запитання з кількома правильними відповідями та відкриті запитання.
+**Поза скоупом першої версії:** гейміфікація (XP, досягнення, серії), рейтинг студентів, статистика за категоріями, запитання з кількома правильними відповідями та відкриті запитання.
 
 **Глосарій:**
 
@@ -20,7 +20,7 @@ Quiz App — вебзастосунок для тестування, автом�
 | Спроба | Одне проходження квізу або практики конкретним студентом із зафіксованими відповідями та результатом. |
 | Категорія | Тематична група, до якої належить квіз. |
 | Робота над помилками (практика) | Повторне проходження запитань, на які студент востаннє відповів неправильно. |
-| Імпорт із Google Forms | Створення квізу з JSON-файлу, який експортує з Google Forms скрипт Google Apps Script. |
+| Імпорт із Google Forms | Створення квізу з Google Form за посиланням через Google Forms API (OAuth 2.0, доступ лише на читання). |
 
 ## 2. Функціональні вимоги
 
@@ -61,11 +61,11 @@ Quiz App — модульний моноліт на Java 21 без фреймв�
 ```mermaid
 flowchart TD
     User["Студент / Викладач"] --> Client["Вебінтерфейс (HTML + JS)"]
-    GF["Google Forms + Apps Script"] -.->|JSON-файл| Client
     Client -->|HTTP / JSON| Web["Web-шар: сервлети, фільтр автентифікації"]
     Web --> Auth["auth: реєстрація, вхід, ролі"]
     Web --> QuizM["quiz: керування квізами"]
     Web --> Import["importing: імпорт із Google Forms"]
+    Import -.->|HTTPS + OAuth 2.0| GF["Google Forms API"]
     Web --> AttemptM["attempt: проходження та оцінювання"]
     Web --> Practice["practice: робота над помилками"]
     Import --> QuizM
@@ -86,7 +86,7 @@ flowchart TD
 - **Web-шар** — сервлети приймають запити, перетворюють JSON у DTO (Jackson), викликають сервіси й повертають JSON. Фільтр автентифікації перевіряє сесію (`HttpSession`) і роль користувача.
 - **auth** — реєстрація, вхід, хешування паролів, перевірка ролей.
 - **quiz** — створення, редагування, публікація, архівування квізів і запитань; валідація (рівно один правильний варіант).
-- **importing** — перетворення JSON-експорту Google Forms на квіз; звіт про пропущені запитання.
+- **importing** — імпорт форми з Google Forms API за посиланням (OAuth 2.0, лише читання) і перетворення на квіз; звіт про пропущені запитання.
 - **attempt** — створення спроб, перевірка відповідей, розрахунок балів, захист від повторного надсилання.
 - **practice** — пошук запитань з останньою неправильною відповіддю, формування та оцінювання практики.
 - **PostgreSQL** — зберігає користувачів, категорії, квізи, запитання, спроби та відповіді.
@@ -97,6 +97,7 @@ flowchart TD
 | Мова, збирання | Java 21, Maven |
 | HTTP | Jakarta Servlet API 6, вбудований Apache Tomcat 10.1 |
 | JSON | Jackson Databind |
+| Google Forms | Google Forms API: OAuth 2.0 через Google API Client Library, запит форми — java.net.http |
 | База даних | PostgreSQL, JDBC-драйвер `org.postgresql` |
 | Хешування паролів | PBKDF2WithHmacSHA256 (стандартна бібліотека JDK) |
 | Тести | JUnit 5, AssertJ, JaCoCo |
@@ -111,7 +112,7 @@ com.quizapp
 │   └── scoring   — ScoringStrategy та реалізації
 ├── practice      — PracticeService
 ├── importing
-│   └── googleforms — GoogleFormExport (DTO), GoogleFormsQuizAdapter
+│   └── googleforms.api — ApiForm, GoogleFormsApiQuizAdapter, GoogleFormsClient
 ├── auth          — AuthService, PasswordHasher, UserRepository
 ├── persistence   — JDBC-реалізації репозиторіїв, ConnectionFactory
 └── web           — сервлети, фільтр, обробка помилок, Main
@@ -122,7 +123,7 @@ com.quizapp
 | Група | Патерн | Де застосовано | Навіщо |
 |---|---|---|---|
 | Породжувальний | **Builder** | `QuizBuilder` | Квіз складається з багатьох частин (запитання, варіанти, категорія, обмеження часу). Builder збирає його покроково і в `build()` один раз перевіряє інваріанти: є хоча б одне запитання, у кожного запитання рівно один правильний варіант. Ним користуються і ручне створення, і імпорт. |
-| Структурний | **Adapter** | `GoogleFormsQuizAdapter` | Формат Google Forms (items, choices, isCorrect, points) не збігається з моделлю Quiz App. Адаптер перетворює чужий формат на `Quiz`, тож решта системи нічого не знає про Google Forms. Імпорт через Google Forms API у майбутньому — це новий адаптер, без змін у сервісах. |
+| Структурний | **Adapter** | `GoogleFormsApiQuizAdapter`, `ServletSession` | Формат Google Forms API (items, choiceQuestion, grading) не збігається з моделлю Quiz App. Адаптер перетворює чужий формат на `Quiz` через `QuizBuilder`, тож решта системи нічого не знає про Google. `ServletSession` так само пристосовує `HttpSession` сервлета до інтерфейсу `ApiSession`. |
 | Поведінковий | **Strategy** | `ScoringStrategy`: `WeightedScoring`, `PenaltyScoring` | Правила підрахунку балів залежать від квізу: звичайне (сума балів правильних відповідей) або зі штрафом за неправильну відповідь. `AttemptService` не містить `if` за типом оцінювання, а отримує стратегію відповідно до налаштування квізу. |
 
 Додатково використовується архітектурний патерн **Repository** (інтерфейси доступу до даних з in-memory та JDBC-реалізаціями).
@@ -221,76 +222,64 @@ erDiagram
 
 **Як це працює:**
 
-1. Викладач відкриває свою Google Form → «Розширення» → «Apps Script» і вставляє скрипт `tools/google-forms-export/Code.gs` з репозиторію.
-2. Скрипт читає форму через `FormApp` і зберігає JSON-файл на Google Drive викладача.
-3. Викладач завантажує JSON у Quiz App (`POST /api/quizzes/import/google-forms`).
-4. `GoogleFormsQuizAdapter` перетворює JSON на квіз через `QuizBuilder`. Квіз створюється зі статусом `DRAFT`, щоб викладач перевірив його перед публікацією.
-   **Формат експорту:**
+1. Викладач надсилає посилання на редагування своєї форми: `POST /api/quizzes/import/google-forms-api` з тілом `{"formUrl": "https://docs.google.com/forms/d/<id>/edit"}`.
+2. `FormIds` дістає з посилання id форми. Посилання «для відповідей» (`/forms/d/e/.../viewform`) не підходить: API працює лише з id форми.
+3. `HttpGoogleFormsClient` запитує форму: `GET https://forms.googleapis.com/v1/forms/{formId}` з OAuth-токеном.
+4. `GoogleFormsApiQuizAdapter` перетворює відповідь API на квіз через `QuizBuilder`. Квіз створюється зі статусом `DRAFT`, щоб викладач перевірив його перед публікацією.
 
-```json
-{
-  "source": "google-forms",
-  "formId": "1FAIpQL...",
-  "title": "Основи Java",
-  "description": "Контрольна з теми ООП",
-  "isQuiz": true,
-  "items": [
-    {
-      "type": "MULTIPLE_CHOICE",
-      "title": "Який модифікатор робить поле видимим лише в класі?",
-      "points": 2,
-      "feedbackIncorrect": "Перегляньте тему інкапсуляції",
-      "choices": [
-        { "value": "public",  "isCorrect": false },
-        { "value": "private", "isCorrect": true }
-      ]
-    }
-  ]
-}
-```
+**Авторизація.** OAuth 2.0 для настільного застосунку за офіційною бібліотекою Google. Під час першого імпорту на комп'ютері з сервером відкривається браузер для входу в Google-акаунт; токени зберігаються поза репозиторієм і оновлюються автоматично. Скоуп — лише читання форм (`forms.body.readonly`). Шлях до `credentials.json` задається змінною `GOOGLE_CREDENTIALS`; без неї імпорт вимкнено (HTTP 503).
 
 **Відповідність полів:**
 
-| Google Forms | Quiz App |
+| Google Forms API | Quiz App |
 |---|---|
-| `title`, `description` форми | `QUIZ.title`, `QUIZ.description` |
+| `info.title` (або `info.documentTitle`) | `QUIZ.title` |
+| `info.description` | `QUIZ.description` |
 | `items[].title` | `QUESTION.text` |
-| `items[].points` (0 або відсутнє → 1) | `QUESTION.points` |
-| `items[].feedbackIncorrect` | `QUESTION.explanation` |
-| `choices[].value`, `choices[].isCorrect` | `ANSWER_OPTION.text`, `ANSWER_OPTION.is_correct` |
+| `question.grading.pointValue` (0 або відсутнє → 1) | `QUESTION.points` |
+| `question.grading.whenWrong.text` | `QUESTION.explanation` |
+| `question.choiceQuestion.options[].value` | `ANSWER_OPTION.text` |
+| `question.grading.correctAnswers.answers[].value` | `ANSWER_OPTION.is_correct` для варіанта з таким значенням |
 
 **Що імпортується, а що пропускається:**
 
-- `MULTIPLE_CHOICE` (радіокнопки) і `LIST` (випадний список) з рівно однією правильною відповіддю імпортуються.
-- `CHECKBOX`, текстові відповіді, шкали, сітки, секції та зображення пропускаються.
-- Запитання без позначеної правильної відповіді (форма не в режимі «Тест») пропускаються.
-- Відповідь API містить звіт: скільки запитань імпортовано і які пропущено з причиною. Якщо не імпортовано жодного запитання, повертається 400 і квіз не створюється.
+- Запитання `RADIO` («Один із списку») і `DROP_DOWN` («Спадний список») з рівно однією правильною відповіддю імпортуються. Варіант «Інше» не переноситься.
+- `CHECKBOX`, текстові запитання, шкала, дата, час, файл, оцінка, сітки пропускаються з причиною.
+- Запитання без ключа відповідей (форма не в режимі «Тест») пропускаються.
+- Розриви сторінок, текстові блоки, зображення й відео ігноруються.
+- Якщо не імпортовано жодного запитання, повертається 400 зі списком причин, і квіз не створюється.
+
+**Помилки:** 404 — форму не знайдено; 403 — акаунт не має доступу до форми; 503 — Google недоступний або імпорт не налаштовано.
+
 ```mermaid
 sequenceDiagram
     actor Teacher as Викладач
     participant API as Web-шар
-    participant Import as GoogleFormsQuizAdapter
-    participant Quiz as QuizService
+    participant Client as HttpGoogleFormsClient
+    participant Google as Google Forms API
+    participant Import as QuizImportService
+    participant Adapter as GoogleFormsApiQuizAdapter
     participant DB as PostgreSQL
- 
-    Teacher->>API: POST /api/quizzes/import/google-forms (JSON)
-    API->>API: Перевірити роль TEACHER, розібрати JSON
-    API->>Import: adapt(export)
-    loop Для кожного item
-        alt Підтримуваний тип і рівно одна правильна відповідь
-            Import->>Import: Додати запитання в QuizBuilder
-        else Інакше
-            Import->>Import: Додати до списку пропущених з причиною
+
+    Teacher->>API: POST /api/quizzes/import/google-forms-api {formUrl}
+    API->>API: Перевірити роль TEACHER, дістати id форми
+    API->>Client: fetch(formId)
+    Client->>Google: GET /v1/forms/{formId} (Bearer-токен)
+    alt Форма доступна
+        Google-->>Client: JSON форми
+        Client-->>API: ApiForm
+        API->>Import: importQuiz(адаптер, teacherId)
+        Import->>Adapter: toQuiz(teacherId)
+        Adapter-->>Import: Quiz (DRAFT) + звіт
+        alt Імпортовано хоча б одне запитання
+            Import->>DB: Зберегти квіз (одна транзакція)
+            API-->>Teacher: 201 Created + квіз + звіт
+        else Жодного запитання
+            API-->>Teacher: 400 Bad Request + причини
         end
-    end
-    alt Імпортовано хоча б одне запитання
-        Import-->>API: Quiz (DRAFT) + звіт
-        API->>Quiz: Зберегти квіз автора
-        Quiz->>DB: INSERT quiz, questions, options (одна транзакція)
-        API-->>Teacher: 201 Created + id квізу + звіт
-    else Жодного запитання
-        Import-->>API: Помилка імпорту + звіт
-        API-->>Teacher: 400 Bad Request + звіт
+    else Немає доступу, не знайдено або Google недоступний
+        Google-->>Client: 403 / 404 / помилка
+        API-->>Teacher: 403 / 404 / 503
     end
 ```
 
@@ -402,7 +391,7 @@ sequenceDiagram
 | POST | `/api/quizzes/{id}/questions` | Додавання запитання | Автор квізу |
 | PUT | `/api/questions/{id}` | Редагування запитання | Автор квізу |
 | DELETE | `/api/questions/{id}` | Видалення запитання | Автор квізу |
-| POST | `/api/quizzes/import/google-forms` | Імпорт із JSON-експорту Google Forms | Викладач |
+| POST | `/api/quizzes/import/google-forms-api` | Імпорт Google Form за посиланням через Google Forms API | Викладач |
 | GET | `/api/quizzes/{id}/attempts` | Результати студентів за квізом | Автор квізу |
 
 **Спроби та практика**
@@ -425,7 +414,8 @@ sequenceDiagram
 | Несанкціонований доступ до квізів або чужих результатів | Середня | Високий: розкриття даних, зміна чужих квізів | Фільтр автентифікації; перевірка ролі та власника ресурсу в сервісах; автотести на 403 для чужих ресурсів. |
 | Студент отримує правильні відповіді до завершення спроби | Середня | Високий: результати втрачають сенс | Окремі DTO для студента без `is_correct`; тест, що відповідь API їх не містить. |
 | Подвійне зарахування результату через повторне надсилання | Середня | Середній: спотворена історія | Перевірка статусу спроби та оновлення в одній транзакції з умовою `status = 'IN_PROGRESS'`. |
-| Формат Google Forms змінюється або містить непідтримувані типи запитань | Середня | Середній: імпорт частково не працює | Адаптер ізолює формат; непідтримувані запитання пропускаються зі звітом; тести на кожен тип item. |
+| Google Forms API недоступний, змінюється або форма містить непідтримувані типи запитань | Середня | Середній: імпорт частково не працює | Адаптер ізолює формат API; непідтримувані запитання пропускаються зі звітом; помилки Google повертаються зрозумілими кодами 403, 404, 503; ручне створення квізу працює завжди. |
+| Витік облікових даних Google (`credentials.json`, токени) | Низька | Високий: доступ до форм викладача | Файли зберігаються поза репозиторієм і внесені в `.gitignore`; скоуп лише на читання форм. |
 | Некоректні дані квізу (немає правильної відповіді, порожні варіанти) | Середня | Середній: квіз неможливо пройти | Валідація в `QuizBuilder.build()`; квіз з імпорту створюється як чернетка. |
 | Нестача часу перед контрольними точками | Висока | Високий: не всі функції готові до демонстрації | Пріоритезація MoSCoW: спершу Must-функції бекенду; вебінтерфейс — у другому спринті. |
 | Сильні конкуренти (Google Forms, Moodle, Kahoot) | Висока | Низький для навчального проєкту | Фокус на відмінностях: імпорт із Google Forms і автоматична робота над помилками на основі історії. |
@@ -433,7 +423,7 @@ sequenceDiagram
 **Розглянуті альтернативи:**
 
 - **Spring Boot замість сервлетів і JDBC:** відкинуто — мета проєкту полягає в тому, щоб самостійно побудувати шари та застосувати патерни, а не покладатися на фреймворк.
-- **Google Forms API з OAuth замість експорту через Apps Script:** відкладено — потребує проєкту в Google Cloud і налаштування OAuth, що непропорційно складно для MVP. Завдяки Adapter його можна додати пізніше без змін у решті коду.
+- **Експорт форми скриптом Apps Script у JSON-файл замість Google Forms API:** спершу був реалізований, потім видалений — викладачу доводилося вручну запускати скрипт і завантажувати файл. Імпорт за посиланням через API зручніший; завдяки Adapter заміна не торкнулася сервісів.
 - **Зберігання результатів лише на клієнті:** відкинуто — історія має бути доступна після повторного входу, а результат не можна довіряти клієнту.
 - **Ручна перевірка відповідей:** відкинуто — автоматичне оцінювання дає миттєвий результат і зменшує навантаження на викладача.
 - **Анонімне проходження:** відкинуто — без облікового запису неможливо зберігати історію і формувати практику на помилках.
