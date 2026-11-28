@@ -13,6 +13,8 @@ import com.quizapp.persistence.jdbc.SchemaInitializer;
 import com.quizapp.web.QuizApp;
 import com.quizapp.web.http.ApiServlet;
 import com.quizapp.web.http.JsonMapper;
+import com.quizapp.web.staticfiles.StaticResources;
+import com.quizapp.web.staticfiles.StaticServlet;
 import org.apache.catalina.Context;
 import org.apache.catalina.startup.Tomcat;
 
@@ -21,7 +23,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 
 /**
- * Запуск Quiz App: вбудований Tomcat з одним сервлетом для {@code /api/*}.
+ * Запуск Quiz App: вбудований Tomcat із сервлетом API ({@code /api/*}) і сервлетом вебінтерфейсу (усе інше).
  * Якщо задано DB_URL — дані в PostgreSQL, інакше — у пам'яті.
  * Якщо задано GOOGLE_CREDENTIALS — увімкнено імпорт через Google Forms API.
  */
@@ -43,9 +45,12 @@ public final class Main {
         Context context = tomcat.addContext("", workDir.toAbsolutePath().toString());
         Tomcat.addServlet(context, "api", new ApiServlet(app.router(), new JsonMapper()));
         context.addServletMappingDecoded("/api/*", "api");
+        Tomcat.addServlet(context, "web", new StaticServlet(new StaticResources("web")));
+        context.addServletMappingDecoded("/", "web");
 
         tomcat.start();
-        System.out.println("Quiz App запущено: http://localhost:" + config.port() + "/api");
+        System.out.println("Quiz App запущено: http://localhost:" + config.port()
+                + " (вебінтерфейс), API — http://localhost:" + config.port() + "/api");
         if (config.teacherInviteCode() == null || config.teacherInviteCode().isBlank()) {
             System.out.println("Увага: TEACHER_INVITE_CODE не задано — реєстрацію викладачів вимкнено.");
         }

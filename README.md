@@ -13,6 +13,7 @@
 ## Технології
 
 Java 21, Maven, Jakarta Servlet (вбудований Tomcat), Jackson, JDBC + PostgreSQL, JUnit 5.
+Вебінтерфейс — HTML, CSS і JavaScript-модулі без фреймворків.
 
 ## Запуск тестів
 
@@ -80,11 +81,24 @@ $env:DB_PASSWORD = "quizapp"
 mvn compile exec:java
 ```
 
-Сервер стартує на `http://localhost:8080/api` (порт можна змінити змінною `PORT`).
+Відкрийте в браузері `http://localhost:8080` — це вебінтерфейс. API доступне за адресою `http://localhost:8080/api`
+(порт можна змінити змінною `PORT`).
 
 В IntelliJ IDEA: запустіть клас `com.quizapp.Main`, а змінні задайте в
 Run → Edit Configurations → Environment variables, наприклад:
 `TEACHER_INVITE_CODE=teacher-2026;DB_URL=jdbc:postgresql://localhost:5432/quizapp;DB_USER=quizapp;DB_PASSWORD=quizapp;GOOGLE_CREDENTIALS=C:\Users\<ви>\QuizApp_secrets\credentials.json`.
+
+## Вебінтерфейс
+
+Файли лежать у `src/main/resources/web` і віддаються тим самим сервером, збирати нічого не треба.
+
+- **Вхід і реєстрація.** Викладач реєструється з кодом запрошення (`TEACHER_INVITE_CODE`).
+- **Викладач:** мої квізи (чернетки й опубліковані), створення квізу з запитаннями, перегляд із правильними
+  відповідями, публікація, імпорт із Google Forms за посиланням зі звітом про пропущені запитання.
+- **Студент:** доступні квізи, проходження з таймером (після завершення часу відповіді надсилаються самі),
+  результат із розбором і поясненнями, робота над помилками, історія спроб.
+
+Дані з сервера вставляються в сторінку лише як текст, а заголовок Content-Security-Policy дозволяє скрипти тільки з цього сервера.
 
 ## Демонстрація
 
