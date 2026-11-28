@@ -6,20 +6,10 @@ import { api, ApiError } from './api.js';
 import { h, mount, notice } from './dom.js';
 import { authView } from './auth.js';
 import { teacherPages } from './teacher.js';
+import { studentPages } from './student.js';
 
+const PAGES_BY_ROLE = { TEACHER: teacherPages, STUDENT: studentPages };
 const ROLE_LABELS = { TEACHER: 'Викладач', STUDENT: 'Студент' };
-
-/** Сторінки ролей з'являться в наступних комітах; поки після входу — привітання. */
-const welcomePages = {
-    home: '/',
-    nav: [],
-    routes: {
-        '/': (page, params, ctx) => mount(page,
-            h('h1', null, 'Вітаємо в Quiz App'),
-            h('p', { class: 'lead' }, `Ви увійшли як ${ctx.user.email} (${ROLE_LABELS[ctx.user.role]}).`)),
-    },
-};
-const PAGES_BY_ROLE = { TEACHER: teacherPages, STUDENT: welcomePages };
 
 const root = document.getElementById('app');
 let currentUser = null;
