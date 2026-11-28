@@ -160,6 +160,61 @@ fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
 .auth-forms .field { flex: none; }
 .auth-forms .card > button { margin-top: auto; }
 
+/* ---------- Квізи ---------- */
+
+.quiz-card { display: flex; flex-direction: column; }
+.quiz-card h2 a { color: inherit; text-decoration: none; }
+.quiz-card h2 a:hover { color: var(--accent); }
+.quiz-card .actions { margin-top: auto; padding-top: .6rem; }
+.quiz-card-head { display: flex; justify-content: space-between; gap: .6rem; align-items: flex-start; }
+
+.badge {
+    display: inline-block; vertical-align: middle;
+    padding: .12rem .55rem; border-radius: 999px;
+    background: var(--paper); border: 1px solid var(--line);
+    font: 600 .74rem/1.5 var(--sans); color: var(--muted); white-space: nowrap;
+    margin-left: .35rem;
+}
+.badge-published { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.badge-draft { background: var(--warn-soft); border-color: transparent; color: #6b5317; }
+
+.questions { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .9rem; counter-reset: q; }
+.question-head { display: flex; gap: .6rem; align-items: baseline; margin-bottom: .6rem; width: 100%; }
+.question-head h3 { flex: 1; margin: 0; }
+.question-number { font-family: var(--serif); color: var(--muted); font-weight: 600; }
+.question-text { flex: 1; font-weight: 600; font-size: 1.04rem; }
+.points { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.options { display: grid; gap: .45rem; }
+.option {
+    display: flex; gap: .65rem; align-items: center;
+    padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 8px;
+    cursor: pointer; transition: border-color .12s, background .12s;
+}
+.option:hover { border-color: #c9c2b4; }
+.option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.options-view { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: .3rem; }
+.options-view li { padding: .35rem .7rem; border-radius: 6px; background: var(--paper); }
+.options-view li.correct { background: var(--good-soft); color: var(--good); font-weight: 600; }
+.explanation { border-left: 3px solid var(--accent); padding: .2rem 0 .2rem .8rem; color: var(--muted); margin-top: .6rem; }
+
+.question-editor .question-head { align-items: flex-start; }
+.option-list { display: grid; gap: .45rem; margin-bottom: .4rem; }
+.option-row { display: flex; gap: .6rem; align-items: center; }
+.option-row button { font-size: 1.3rem; line-height: 1; }
+
+.hints { color: var(--muted); font-size: .92rem; padding-left: 1.2rem; }
+.report { margin-top: 1.2rem; }
+
+/* ---------- Таблиці ---------- */
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.table th, .table td { padding: .65rem .9rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: #faf7f1; }
+.table tr:last-child td { border-bottom: none; }
+.table .num, .table .nowrap { text-align: right; white-space: nowrap; }
+.table .nowrap { text-align: left; }
+
 /* ---------- Вузькі екрани ---------- */
 
 @media (max-width: 800px) {

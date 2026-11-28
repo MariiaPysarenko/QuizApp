@@ -5,6 +5,7 @@
 import { api, ApiError } from './api.js';
 import { h, mount, notice } from './dom.js';
 import { authView } from './auth.js';
+import { teacherPages } from './teacher.js';
 
 const ROLE_LABELS = { TEACHER: 'Викладач', STUDENT: 'Студент' };
 
@@ -18,7 +19,7 @@ const welcomePages = {
             h('p', { class: 'lead' }, `Ви увійшли як ${ctx.user.email} (${ROLE_LABELS[ctx.user.role]}).`)),
     },
 };
-const PAGES_BY_ROLE = { TEACHER: welcomePages, STUDENT: welcomePages };
+const PAGES_BY_ROLE = { TEACHER: teacherPages, STUDENT: welcomePages };
 
 const root = document.getElementById('app');
 let currentUser = null;
