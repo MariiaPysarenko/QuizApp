@@ -3,6 +3,7 @@ package com.quizapp.web;
 import com.quizapp.common.AccessDeniedException;
 import com.quizapp.common.ConflictException;
 import com.quizapp.common.NotFoundException;
+import com.quizapp.common.ServiceUnavailableException;
 import com.quizapp.common.UnauthorizedException;
 import com.quizapp.common.ValidationException;
 import com.quizapp.quiz.InvalidQuizException;
@@ -44,9 +45,9 @@ class RouterTest {
     @DisplayName("Літеральний сегмент не плутається з параметром")
     void literalSegmentsMustMatch() {
         router.add("POST", "/api/quizzes/{id}/publish", request -> ApiResponse.ok("publish"));
-        router.add("POST", "/api/quizzes/import/google-forms", request -> ApiResponse.ok("import"));
+        router.add("POST", "/api/quizzes/import/google-forms-api", request -> ApiResponse.ok("import"));
 
-        assertThat(call("POST", "/api/quizzes/import/google-forms").body()).isEqualTo("import");
+        assertThat(call("POST", "/api/quizzes/import/google-forms-api").body()).isEqualTo("import");
         assertThat(call("POST", "/api/quizzes/5/publish").body()).isEqualTo("publish");
     }
 
@@ -130,6 +131,15 @@ class RouterTest {
     @DisplayName("Конфлікт стану — 409")
     void conflictGives409() {
         assertThat(throwing(new ConflictException("вже завершено")).status()).isEqualTo(409);
+    }
+
+    @Test
+    @DisplayName("Зовнішній сервіс недоступний — 503 з поясненням")
+    void serviceUnavailableGives503() {
+        ApiResponse response = throwing(new ServiceUnavailableException("Google недоступний"));
+
+        assertThat(response.status()).isEqualTo(503);
+        assertThat(response.body()).isEqualTo(new ErrorBody("Google недоступний"));
     }
 
     @Test

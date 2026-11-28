@@ -1,0 +1,68 @@
+{
+  "formId": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms",
+  "info": {
+    "title": "Основи Java",
+    "description": "Контрольна з теми ООП",
+    "documentTitle": "Основи Java (документ)"
+  },
+  "settings": {
+    "quizSettings": { "isQuiz": true },
+    "emailCollectionType": "DO_NOT_COLLECT"
+  },
+  "revisionId": "00000022",
+  "responderUri": "https://docs.google.com/forms/d/e/1FAIpQLSexample/viewform",
+  "items": [
+    { "itemId": "a1", "title": "Частина 1", "textItem": {} },
+    {
+      "itemId": "a2",
+      "title": "Який модифікатор приховує поле?",
+      "questionItem": {
+        "question": {
+          "questionId": "q1",
+          "required": true,
+          "grading": {
+            "pointValue": 2,
+            "correctAnswers": { "answers": [ { "value": "private" } ] },
+            "whenWrong": { "text": "Перегляньте тему інкапсуляції" }
+          },
+          "choiceQuestion": {
+            "type": "RADIO",
+            "options": [ { "value": "public" }, { "value": "private" }, { "value": "protected" } ],
+            "shuffle": false
+          }
+        }
+      }
+    },
+    {
+      "itemId": "a3",
+      "title": "Що виконує байт-код?",
+      "questionItem": {
+        "question": {
+          "questionId": "q2",
+          "grading": { "pointValue": 1, "correctAnswers": { "answers": [ { "value": "JVM" } ] } },
+          "choiceQuestion": { "type": "DROP_DOWN", "options": [ { "value": "JVM" }, { "value": "javac" } ] }
+        }
+      }
+    },
+    {
+      "itemId": "a4",
+      "title": "Оберіть примітивні типи",
+      "questionItem": {
+        "question": {
+          "questionId": "q3",
+          "grading": { "pointValue": 2, "correctAnswers": { "answers": [ { "value": "int" }, { "value": "boolean" } ] } },
+          "choiceQuestion": {
+            "type": "CHECKBOX",
+            "options": [ { "value": "int" }, { "value": "String" }, { "value": "boolean" }, { "isOther": true } ]
+          }
+        }
+      }
+    },
+    {
+      "itemId": "a5",
+      "title": "Ваше прізвище",
+      "questionItem": { "question": { "questionId": "q4", "textQuestion": { "paragraph": false } } }
+    },
+    { "itemId": "a6", "title": "Сторінка 2", "pageBreakItem": {} }
+  ]
+}

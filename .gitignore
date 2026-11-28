@@ -17,3 +17,8 @@ Thumbs.db
 *.env
 .env
 application-local.properties
+
+# Секрети Google OAuth — ніколи не комітити
+credentials*.json
+client_secret*.json
+google-tokens/
