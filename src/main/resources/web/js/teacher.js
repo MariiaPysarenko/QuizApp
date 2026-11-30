@@ -1,19 +1,21 @@
 /**
  * Сторінки викладача: мої квізи, перегляд із правильними відповідями, публікація,
- * створення квізу вручну та імпорт із Google Forms.
+ * створення квізу вручну, імпорт із Google Forms і рейтинг студентів.
  */
 import { api } from './api.js';
 import { field, formatNumber, h, mount, notice, withStatus } from './dom.js';
 import { quizMeta, statusBadge } from './labels.js';
+import { studentsPage } from './students.js';
 
 export const teacherPages = {
     home: '/quizzes',
-    nav: [['Мої квізи', '/quizzes'], ['Новий квіз', '/quizzes/new'], ['Імпорт з Google Forms', '/import']],
+    nav: [['Мої квізи', '/quizzes'], ['Студенти', '/students'], ['Новий квіз', '/quizzes/new'], ['Імпорт з Google Forms', '/import']],
     routes: {
         '/quizzes': quizListPage,
         '/quizzes/new': newQuizPage,
         '/quizzes/:id': quizPage,
         '/import': importPage,
+        '/students': studentsPage,
     },
 };
 
@@ -97,8 +99,8 @@ function newQuizPage(page, params, ctx) {
             field('Опис', h('textarea', { name: 'description', rows: 2, maxlength: 2000 })),
             h('div', { class: 'row' },
                 field('Оцінювання', h('select', { name: 'scoringMode' },
-                        h('option', { value: 'WEIGHTED' }, 'За балами'),
-                        h('option', { value: 'PENALTY' }, 'Зі штрафом за неправильну відповідь')),
+                    h('option', { value: 'WEIGHTED' }, 'За балами'),
+                    h('option', { value: 'PENALTY' }, 'Зі штрафом за неправильну відповідь')),
                     'Штраф — мінус чверть балів запитання за неправильну відповідь.'),
                 field('Обмеження часу, хв', h('input', { name: 'timeLimit', type: 'number', min: 1, max: 600 }),
                     'Порожньо — без обмеження.'))),

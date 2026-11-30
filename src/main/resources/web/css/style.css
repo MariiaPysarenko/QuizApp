@@ -256,3 +256,40 @@ fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
     .page { padding: 1.2rem 1rem 4rem; }
     .attempt-bar { top: 0; }
 }
+
+/* ---------- Студенти (викладач) ---------- */
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat { display: flex; flex-direction: column; gap: .15rem; }
+.stat-label { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.stat-value { font: 600 2rem/1.15 var(--serif); }
+.stat-hint { color: var(--muted); font-size: .85rem; }
+.stat-alert .stat-value { color: var(--bad); }
+
+.risk-section { margin-bottom: 1.5rem; }
+.risk-card { border-left: 4px solid var(--bad); }
+.risk-list { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .35rem; }
+.risk { padding: .35rem .6rem; border-radius: 6px; background: var(--bad-soft); color: var(--bad); font-size: .9rem; }
+.risk-inactive { background: var(--warn-soft); color: #6b5317; }
+.section-head { align-items: center; margin: 1.5rem 0 .6rem; }
+.section-head h2 { margin: 0; }
+.switch { display: flex; align-items: center; gap: .45rem; cursor: pointer; font-size: .92rem; color: var(--muted); }
+.switch input { width: auto; accent-color: var(--accent); }
+
+.page:has(.ranking) { max-width: 1280px; }
+.ranking th, .ranking td { padding: .6rem .65rem; }
+.ranking td { white-space: nowrap; }
+.ranking .sort { border: none; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.ranking .sort.active { color: var(--accent); }
+.row-risk td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+.badge-risk { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.medal {
+    display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    font-weight: 700; font-size: .85rem; color: #fff;
+}
+.medal-1 { background: #c9a227; }
+.medal-2 { background: #9aa3a8; }
+.medal-3 { background: #b07a4f; }
+.sparkline { display: block; }
+.sparkline-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.sparkline-dot { fill: var(--accent); }

@@ -56,4 +56,13 @@ public class InMemoryAttemptRepository implements AttemptRepository {
                 .sorted(Comparator.comparing(Attempt::completedAt).thenComparing(Attempt::id))
                 .toList();
     }
+
+    @Override
+    public List<Attempt> findCompletedByQuiz(long quizId) {
+        return attempts.values().stream()
+                .filter(attempt -> attempt.quizId() != null && attempt.quizId() == quizId)
+                .filter(attempt -> attempt.status() == AttemptStatus.COMPLETED)
+                .sorted(Comparator.comparing(Attempt::completedAt).thenComparing(Attempt::id))
+                .toList();
+    }
 }

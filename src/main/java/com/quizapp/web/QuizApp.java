@@ -1,5 +1,7 @@
 package com.quizapp.web;
 
+import com.quizapp.analytics.AnalyticsService;
+import com.quizapp.analytics.RiskRules;
 import com.quizapp.attempt.AttemptRepository;
 import com.quizapp.attempt.AttemptService;
 import com.quizapp.auth.AuthService;
@@ -13,6 +15,7 @@ import com.quizapp.persistence.memory.InMemoryUserRepository;
 import com.quizapp.practice.PracticeService;
 import com.quizapp.quiz.QuizRepository;
 import com.quizapp.quiz.QuizService;
+import com.quizapp.web.controller.AnalyticsController;
 import com.quizapp.web.controller.AttemptController;
 import com.quizapp.web.controller.AuthController;
 import com.quizapp.web.controller.PracticeController;
@@ -56,6 +59,8 @@ public final class QuizApp {
         PracticeService practiceService = new PracticeService(quizRepository, attemptRepository, clock);
         QuizImportService importService = new QuizImportService(quizRepository);
         AuthService authService = new AuthService(userRepository, hasher, teacherInviteCode, clock);
+        AnalyticsService analyticsService = new AnalyticsService(quizRepository, attemptRepository, userRepository,
+                RiskRules.defaults(), clock);
         CurrentUser currentUser = new CurrentUser(userRepository);
 
         Router router = new Router();
@@ -63,6 +68,7 @@ public final class QuizApp {
         new QuizController(quizService, importService, googleForms, currentUser).routes(router);
         new AttemptController(attemptService, quizService, currentUser).routes(router);
         new PracticeController(practiceService, currentUser).routes(router);
+        new AnalyticsController(analyticsService, currentUser).routes(router);
         return new QuizApp(router);
     }
 

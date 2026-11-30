@@ -205,6 +205,32 @@ abstract class RepositoryContractTest {
         assertThat(history.get(0).quizId()).isNull();
     }
 
+    @Test
+    @DisplayName("Завершені спроби квізу — усіх студентів, за часом завершення, без незавершених, практики й інших квізів")
+    void findsCompletedAttemptsOfQuiz() {
+        User student = student();
+        User other = users.save(new User(null, "other@example.com", "hash", Role.STUDENT, T0));
+        long teacherId = teacher().id();
+        Quiz quiz = quizzes.save(fullQuiz(teacherId));
+        Quiz anotherQuiz = quizzes.save(fullQuiz(teacherId));
+        Question question = quiz.questions().get(0);
+
+        Attempt second = attempts.save(Attempt.startQuiz(student.id(), quiz.id(), T0));
+        attempts.save(second.complete(2, 3,
+                List.of(new SubmittedAnswer(question.id(), question.options().get(1).id(), true)), T0.plusSeconds(200)));
+        Attempt first = attempts.save(Attempt.startQuiz(other.id(), quiz.id(), T0));
+        attempts.save(first.complete(0, 3, List.of(), T0.plusSeconds(100)));
+        attempts.save(Attempt.startQuiz(student.id(), quiz.id(), T0));
+        Attempt foreign = attempts.save(Attempt.startQuiz(student.id(), anotherQuiz.id(), T0));
+        attempts.save(foreign.complete(3, 3, List.of(), T0.plusSeconds(50)));
+        attempts.save(Attempt.completedPractice(student.id(), 1, 1, List.of(), T0.plusSeconds(60)));
+
+        List<Attempt> completed = attempts.findCompletedByQuiz(quiz.id());
+
+        assertThat(completed).extracting(Attempt::id).containsExactly(first.id(), second.id());
+        assertThat(completed.get(1).answers()).hasSize(1);
+    }
+
     // ---------- helpers ----------
 
     private User teacher() {

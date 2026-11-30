@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS submitted_answer (
 );
 
 CREATE INDEX IF NOT EXISTS idx_attempt_user_status ON attempt (user_id, status, completed_at);
+CREATE INDEX IF NOT EXISTS idx_attempt_quiz_status ON attempt (quiz_id, status, completed_at);
 CREATE INDEX IF NOT EXISTS idx_question_quiz ON question (quiz_id, position);
 CREATE INDEX IF NOT EXISTS idx_option_question ON answer_option (question_id, position);
 CREATE INDEX IF NOT EXISTS idx_answer_attempt ON submitted_answer (attempt_id, position);

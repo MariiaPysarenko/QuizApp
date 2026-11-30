@@ -59,12 +59,22 @@ public class JdbcAttemptRepository implements AttemptRepository {
 
     @Override
     public List<Attempt> findCompletedByUser(long userId) {
+        return findCompletedBy("user_id", userId);
+    }
+
+    @Override
+    public List<Attempt> findCompletedByQuiz(long quizId) {
+        return findCompletedBy("quiz_id", quizId);
+    }
+
+    /** Завершені спроби за значенням колонки; назва колонки — лише константа з цього класу, не з запиту. */
+    private List<Attempt> findCompletedBy(String column, long value) {
         return database.withConnection(connection -> {
-            String sql = "SELECT " + COLUMNS + " FROM attempt WHERE user_id = ? AND status = ? "
+            String sql = "SELECT " + COLUMNS + " FROM attempt WHERE " + column + " = ? AND status = ? "
                     + "ORDER BY completed_at, id";
             List<Attempt> result = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setLong(1, userId);
+                statement.setLong(1, value);
                 statement.setString(2, AttemptStatus.COMPLETED.name());
                 try (ResultSet rs = statement.executeQuery()) {
                     while (rs.next()) {
