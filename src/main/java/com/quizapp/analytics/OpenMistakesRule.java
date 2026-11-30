@@ -15,6 +15,9 @@ public class OpenMistakesRule implements RiskRule {
 
     @Override
     public Optional<RiskFlag> check(StudentActivity activity, Instant now) {
-        return Optional.empty();
+        if (activity.openMistakes() < threshold) {
+            return Optional.empty();
+        }
+        return Optional.of(new RiskFlag("OPEN_MISTAKES", "Не виправлено помилок: " + activity.openMistakes()));
     }
 }

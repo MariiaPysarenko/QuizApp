@@ -20,6 +20,10 @@ public class LowAverageRule implements RiskRule {
 
     @Override
     public Optional<RiskFlag> check(StudentActivity activity, Instant now) {
-        return Optional.empty();
+        if (activity.attempts() < minAttempts || activity.averagePercent() >= thresholdPercent) {
+            return Optional.empty();
+        }
+        return Optional.of(new RiskFlag("LOW_AVERAGE", "Середній результат " + Percents.format(activity.averagePercent())
+                + " — нижче " + Percents.format(thresholdPercent)));
     }
 }

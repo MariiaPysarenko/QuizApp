@@ -1,5 +1,6 @@
 package com.quizapp.analytics;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -16,10 +17,16 @@ public class RiskRules {
 
     /** Правила за замовчуванням з порогами, описаними в SDD. */
     public static RiskRules defaults() {
-        return new RiskRules(List.of());
+        return new RiskRules(List.of(
+                new DecliningResultsRule(3),
+                new LowAverageRule(50, 2),
+                new OpenMistakesRule(5),
+                new InactivityRule(Duration.ofDays(7))));
     }
 
     public List<RiskFlag> check(StudentActivity activity, Instant now) {
-        return List.of();
+        return rules.stream()
+                .flatMap(rule -> rule.check(activity, now).stream())
+                .toList();
     }
 }
