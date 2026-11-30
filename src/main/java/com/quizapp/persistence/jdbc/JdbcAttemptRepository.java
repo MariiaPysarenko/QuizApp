@@ -176,6 +176,20 @@ public class JdbcAttemptRepository implements AttemptRepository {
 
     @Override
     public List<Attempt> findCompletedByQuiz(long quizId) {
-        return List.of();
+        return database.withConnection(connection -> {
+            String sql = "SELECT " + COLUMNS + " FROM attempt WHERE quiz_id = ? AND status = ? "
+                    + "ORDER BY completed_at, id";
+            List<Attempt> result = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, quizId);
+                statement.setString(2, AttemptStatus.COMPLETED.name());
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        result.add(map(connection, rs));
+                    }
+                }
+            }
+            return result;
+        });
     }
 }
