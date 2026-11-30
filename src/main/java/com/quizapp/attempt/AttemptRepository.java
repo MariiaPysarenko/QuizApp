@@ -17,4 +17,7 @@ public interface AttemptRepository {
 
     /** Завершені спроби користувача (квізи й практика) у порядку завершення — від найстарішої. */
     List<Attempt> findCompletedByUser(long userId);
+
+    /** Завершені спроби квізу всіма студентами в порядку завершення — для статистики викладача. */
+    List<Attempt> findCompletedByQuiz(long quizId);
 }

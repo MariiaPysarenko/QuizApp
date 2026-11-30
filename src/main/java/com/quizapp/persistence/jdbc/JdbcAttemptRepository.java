@@ -173,4 +173,9 @@ public class JdbcAttemptRepository implements AttemptRepository {
         }
         return answers;
     }
+
+    @Override
+    public List<Attempt> findCompletedByQuiz(long quizId) {
+        return List.of();
+    }
 }
