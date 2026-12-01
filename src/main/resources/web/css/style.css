@@ -74,6 +74,7 @@ a { color: var(--primary); font-weight: 700; }
 .nav a, .nav button {
     padding: .5rem .9rem; border-radius: 12px; border: none; background: none; box-shadow: none;
     color: var(--muted); text-decoration: none; font: 700 .95rem var(--font); cursor: pointer;
+    text-transform: none; letter-spacing: 0;
 }
 .nav a:hover, .nav button:hover { color: var(--ink); background: var(--bg); transform: none; }
 .nav a.active { color: var(--primary); background: var(--primary-soft); }
@@ -353,6 +354,54 @@ fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
 .sparkline-line { fill: none; stroke: var(--primary); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .sparkline-dot { fill: var(--primary); }
 
+/* ---------- Головна для гостя ---------- */
+
+.page.landing { max-width: 1180px; }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: center; padding: 2.5rem 0 4rem; }
+.hero h1 { font-size: clamp(2.6rem, 5.4vw, 4.3rem); line-height: 1.02; letter-spacing: -.035em; margin-bottom: 1.3rem; }
+.hero .accent { color: var(--primary); }
+.hero-lead { font-size: 1.15rem; color: var(--muted); max-width: 34rem; margin-bottom: 1.6rem; }
+button.big, .button.big { padding: .95rem 1.8rem; font-size: 1.02rem; border-radius: 18px; }
+
+.demo { position: relative; overflow: hidden; padding: 1.6rem 1.7rem; border-radius: 28px; min-height: 360px; }
+.demo .progress { margin-bottom: 1.2rem; }
+.demo-question { font-size: 1.25rem; margin-bottom: 1rem; }
+.demo-options { display: grid; gap: .65rem; }
+.demo-option {
+    justify-content: flex-start; width: 100%; padding: .9rem 1.1rem;
+    color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 700;
+}
+.demo-option:disabled { opacity: 1; cursor: default; }
+.demo-option.is-correct { border-color: var(--good); background: var(--good-soft); color: var(--good-ink); box-shadow: 0 4px 0 var(--good); }
+.demo-option.is-wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad-ink); box-shadow: 0 4px 0 var(--bad); animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.demo-feedback:empty { display: none; }
+.demo-feedback { margin-top: 1.1rem; padding: 1rem 1.1rem; border-radius: 18px; font-weight: 600; animation: rise .25s ease-out; }
+.demo-feedback.right { background: var(--good-soft); color: var(--good-ink); }
+.demo-feedback.wrong { background: var(--bad-soft); color: var(--bad-ink); }
+.demo-feedback button { margin-top: .4rem; }
+.demo-verdict { font-weight: 800; font-size: 1.1rem; margin-bottom: .2rem; }
+.center { text-align: center; justify-content: center; }
+
+.section-title { font-size: 2rem; text-align: center; margin-bottom: 1.5rem; }
+.steps { padding: 1rem 0 3rem; scroll-margin-top: 5rem; }
+.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+.step-number {
+    display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 14px; margin-bottom: .8rem;
+    background: var(--primary); color: #fff; font-weight: 800; font-size: 1.2rem; box-shadow: 0 4px 0 var(--primary-dark);
+}
+.audiences { display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; padding-bottom: 3rem; }
+.audience { padding: 2rem; scroll-margin-top: 5rem; display: flex; flex-direction: column; align-items: flex-start; }
+.audience .button { margin-top: auto; }
+.audience-icon { font-size: 2.4rem; line-height: 1; margin-bottom: .8rem; }
+.checks { list-style: none; padding: 0; margin: .4rem 0 1.4rem; display: grid; gap: .65rem; }
+.checks li { display: flex; gap: .65rem; font-weight: 600; }
+.checks li::before {
+    content: "✓"; flex: none; display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem;
+    border-radius: 50%; background: var(--good-soft); color: var(--good-ink); font-weight: 800; font-size: .8rem;
+}
+.footer { text-align: center; color: var(--muted); font-size: .88rem; font-weight: 600; padding: 1rem 0 0; }
+
 /* ---------- Вузькі екрани й анімації ---------- */
 
 @media (max-width: 800px) {
@@ -364,6 +413,8 @@ fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
     .page { padding: 1.3rem 1rem 4rem; }
     h1 { font-size: 1.8rem; }
     .attempt-bar { top: 0; }
+    .hero, .audiences, .steps-grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 1rem; gap: 2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
