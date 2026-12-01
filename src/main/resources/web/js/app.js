@@ -4,7 +4,7 @@
  */
 import { api, ApiError } from './api.js';
 import { h, mount, notice } from './dom.js';
-import { authView } from './auth.js';
+import { authRoutes } from './auth.js';
 import { landingPage } from './landing.js';
 import { teacherPages } from './teacher.js';
 import { studentPages } from './student.js';
@@ -17,8 +17,7 @@ const guestPages = {
     home: '/',
     routes: {
         '/': landingPage,
-        '/login': (page, params, ctx) => mount(page, authView(ctx)),
-        '/register/:role': (page, params, ctx) => mount(page, authView(ctx)),
+        ...authRoutes,
     },
 };
 
@@ -135,7 +134,8 @@ function guestHeader() {
             h('button', { type: 'button', onclick: () => showSection('teachers') }, 'Викладачам'),
             h('button', { type: 'button', onclick: () => showSection('students') }, 'Студентам')),
         h('div', { class: 'account' },
-            h('a', { class: 'button', href: '#/login' }, 'Увійти')));
+            h('a', { class: 'button', href: '#/login' }, 'Увійти'),
+            h('a', { class: 'button primary', href: '#/register' }, 'Реєстрація')));
 }
 
 /** Прокручує головну до розділу; з інших сторінок спершу повертає на головну. */
