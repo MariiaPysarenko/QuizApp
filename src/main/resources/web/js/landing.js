@@ -28,7 +28,6 @@ const DEMO = [
 
 export function landingPage(page) {
     page.classList.add('landing');
-    const demo = demoCard();
     mount(page,
         h('section', { class: 'hero' },
             h('div', { class: 'hero-text' },
@@ -37,9 +36,9 @@ export function landingPage(page) {
                     'Проходь квізи, дивись розбір кожної відповіді й закривай помилки, поки вони не стануть знаннями. ' +
                     'Викладач бачить прогрес усієї групи.'),
                 h('div', { class: 'actions' },
-                    h('button', { class: 'primary big', type: 'button', onclick: () => demo.start() }, 'Пройти демо'),
-                    h('a', { class: 'button big', href: '#/register/teacher' }, 'Я викладач'))),
-            demo.element),
+                    h('a', { class: 'button good big', href: '#/register/student' }, 'Я студент'),
+                    h('a', { class: 'button primary big', href: '#/register/teacher' }, 'Я викладач'))),
+            demoCard()),
 
         h('section', { class: 'steps', id: 'how' },
             h('h2', { class: 'section-title' }, 'Як це працює'),
@@ -157,11 +156,5 @@ function demoCard() {
     }
 
     showQuestion();
-    return {
-        element,
-        start() {
-            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            element.querySelector('button')?.focus({ preventScroll: true });
-        },
-    };
+    return element;
 }
