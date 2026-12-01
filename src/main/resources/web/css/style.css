@@ -64,12 +64,8 @@ a { color: var(--primary); font-weight: 700; }
     border-bottom: 2px solid var(--line);
     position: sticky; top: 0; z-index: 10;
 }
-.brand {
-    display: flex; align-items: center; gap: .5rem;
-    font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em;
-    color: var(--primary); text-decoration: none;
-}
-.brand-mark { width: .7rem; height: .7rem; border-radius: 50%; background: var(--primary); }
+.brand { display: flex; align-items: center; text-decoration: none; flex: none; }
+.brand-logo { display: block; height: 34px; width: auto; }
 .nav { display: flex; gap: .3rem; flex: 1; flex-wrap: wrap; }
 .nav a, .nav button {
     padding: .5rem .9rem; border-radius: 12px; border: none; background: none; box-shadow: none;

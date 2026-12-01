@@ -1,3 +1,5 @@
+<p align="center"><img src="src/main/resources/web/img/logo.svg" alt="Quiz App" height="72"></p>
+
 # Quiz App — система онлайн-тестування
 
 Вебзастосунок для створення квізів (вручну або імпортом із Google Forms),
