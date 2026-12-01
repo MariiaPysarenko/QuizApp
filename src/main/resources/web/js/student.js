@@ -5,12 +5,13 @@
  */
 import { api, ApiError } from './api.js';
 import { formatDateTime, formatNumber, h, mount, notice } from './dom.js';
-import { plural, quizMeta, SCORING_MODE } from './labels.js';
+import { firstName, plural, quizMeta, SCORING_MODE } from './labels.js';
 
 export const studentPages = {
-    home: '/quizzes',
-    nav: [['Квізи', '/quizzes'], ['Робота над помилками', '/practice'], ['Історія', '/history']],
+    home: '/home',
+    nav: [['Головна', '/home'], ['Квізи', '/quizzes'], ['Робота над помилками', '/practice'], ['Історія', '/history']],
     routes: {
+        '/home': homePage,
         '/quizzes': quizListPage,
         '/quizzes/:id': quizPage,
         '/practice': practicePage,
@@ -19,6 +20,64 @@ export const studentPages = {
 };
 
 const ATTEMPT_STATUS = { IN_PROGRESS: 'Не завершено', COMPLETED: 'Завершено', EXPIRED: 'Час вичерпано' };
+
+/** Головна студента: що робити далі — помилки, нові квізи, останні результати. */
+async function homePage(page, params, ctx) {
+    const [quizzes, attempts, practice] = await Promise.all([
+        api('GET', '/quizzes'), api('GET', '/me/attempts'), api('GET', '/me/practice')]);
+    const completed = attempts
+        .filter(attempt => attempt.type === 'QUIZ' && attempt.status === 'COMPLETED')
+        .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+    const doneQuizIds = new Set(completed.map(attempt => attempt.quizId));
+    const newQuizzes = quizzes.filter(quiz => !doneQuizIds.has(quiz.id));
+    const mistakes = practice.questions.length;
+    const average = completed.length === 0 ? null
+        : completed.reduce((sum, attempt) => sum + attempt.percent, 0) / completed.length;
+
+    mount(page,
+        h('section', { class: 'welcome' },
+            h('h1', null, `Привіт, ${firstName(ctx.user.email)}! 👋`),
+            h('p', { class: 'lead' }, mistakes > 0
+                ? `${plural(mistakes, 'помилка чекає', 'помилки чекають', 'помилок чекають')} на виправлення — кілька хвилин, і їх стане менше.`
+                : newQuizzes.length > 0
+                    ? 'Є нові квізи — саме час перевірити себе.'
+                    : 'Усе пройдено й виправлено. Так тримати!')),
+        h('div', { class: 'stats' },
+            homeStat('Пройдено квізів', String(doneQuizIds.size)),
+            homeStat('Середній результат', average === null ? '—' : `${formatNumber(Math.round(average))}%`),
+            homeStat('Помилок до виправлення', String(mistakes), mistakes > 0 ? 'stat-warn' : 'stat-good')),
+        mistakes > 0 && h('section', { class: 'card callout' },
+            h('div', null,
+                h('h2', null, 'Робота над помилками'),
+                h('p', { class: 'muted' }, 'Запитання, на які ти востаннє відповів неправильно. Правильна відповідь прибирає їх зі списку.')),
+            h('a', { class: 'button good big', href: '#/practice' }, 'Виправити помилки')),
+        h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Нові квізи'),
+            h('a', { href: '#/quizzes' }, 'Усі квізи →')),
+        newQuizzes.length === 0
+            ? h('div', { class: 'empty' }, h('p', null, 'Нових квізів немає — ти пройшов усе, що опубліковано.'))
+            : h('div', { class: 'grid' }, newQuizzes.slice(0, 3).map(quiz =>
+                h('article', { class: 'card quiz-card' },
+                    h('h2', null, quiz.title),
+                    h('p', { class: 'meta' }, quizMeta(quiz)),
+                    h('div', { class: 'actions' },
+                        h('a', { class: 'button primary', href: `#/quizzes/${quiz.id}` }, 'Пройти'))))),
+        completed.length > 0 && h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Останні результати'),
+            h('a', { href: '#/history' }, 'Уся історія →')),
+        completed.length > 0 && h('ul', { class: 'recent' }, completed.slice(0, 3).map(attempt =>
+            h('li', { class: 'card recent-item' },
+                h('span', { class: 'recent-title' }, attempt.title ?? 'Квіз видалено'),
+                h('span', { class: 'meta' }, formatDateTime(attempt.completedAt)),
+                h('span', { class: `score-pill ${attempt.percent >= 80 ? 'good' : attempt.percent < 50 ? 'bad' : ''}` },
+                    `${formatNumber(attempt.percent)}%`)))));
+}
+
+function homeStat(label, value, extraClass) {
+    return h('div', { class: `card stat ${extraClass ?? ''}` },
+        h('span', { class: 'stat-label' }, label),
+        h('span', { class: 'stat-value' }, value));
+}
 
 async function quizListPage(page) {
     const quizzes = await api('GET', '/quizzes');

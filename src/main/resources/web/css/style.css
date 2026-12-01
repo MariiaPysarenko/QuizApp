@@ -414,6 +414,28 @@ button.big, .button.big { padding: .95rem 1.8rem; font-size: 1.02rem; border-rad
 }
 .footer { text-align: center; color: var(--muted); font-size: .88rem; font-weight: 600; padding: 1rem 0 0; }
 
+/* ---------- Головні сторінки після входу ---------- */
+
+.welcome { margin-bottom: 1.4rem; }
+.welcome h1 { font-size: 2.4rem; }
+.stat-good .stat-value { color: var(--good-ink); }
+.stat-warn { border-color: #ffe08a; box-shadow: 0 4px 0 #ffe08a; }
+.stat-warn .stat-value { color: var(--warn-ink); }
+.callout {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+    background: var(--good-soft); border-color: #c4ef9f; box-shadow: 0 4px 0 #c4ef9f; margin-bottom: .5rem;
+}
+.callout h2 { color: var(--good-ink); margin-bottom: .2rem; }
+.callout p { margin: 0; max-width: 36rem; }
+.recent { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.recent-item { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.2rem; }
+.recent-title { flex: 1; font-weight: 800; color: var(--ink); text-decoration: none; }
+a.recent-title:hover { color: var(--primary); }
+.recent-item button { padding: .5rem .9rem; font-size: .82rem; }
+.score-pill { padding: .3rem .75rem; border-radius: 999px; font-weight: 800; background: var(--primary-soft); color: var(--primary); }
+.score-pill.good { background: var(--good-soft); color: var(--good-ink); }
+.score-pill.bad { background: var(--bad-soft); color: var(--bad-ink); }
+
 /* ---------- Вузькі екрани й анімації ---------- */
 
 @media (max-width: 800px) {
@@ -422,6 +444,7 @@ button.big, .button.big { padding: .95rem 1.8rem; font-size: 1.02rem; border-rad
     .account-email { display: none; }
     .nav { order: 3; flex-basis: 100%; }
     .role-grid { grid-template-columns: 1fr; }
+    .recent-item { flex-wrap: wrap; }
     .page { padding: 1.3rem 1rem 4rem; }
     h1 { font-size: 1.8rem; }
     .attempt-bar { top: 0; }
