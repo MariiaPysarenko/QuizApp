@@ -109,7 +109,7 @@ function showError(page, error) {
 
 function header(nav = [], path = '') {
     return h('header', { class: 'topbar' },
-        h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark' }, '✓'), 'Quiz App'),
+        h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark' }), 'Quiz App'),
         currentUser && h('nav', { class: 'nav' },
             nav.map(([label, href]) => h('a', {
                 href: '#' + href,

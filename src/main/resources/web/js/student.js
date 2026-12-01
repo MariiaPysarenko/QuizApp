@@ -76,10 +76,20 @@ function runAttempt(page, attempt, ctx) {
     const submitButton = h('button', { class: 'primary', type: 'button', onclick: () => submit(false) }, 'Надіслати відповіді');
     let finished = false;
 
+    const progress = h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Відповіді' },
+        h('span', { class: 'progress-fill' }));
+    const updateProgress = () => {
+        const answered = questions.answers().filter(answer => answer.optionId !== null).length;
+        progress.firstChild.style.width = `${(answered / quiz.questions.length) * 100}%`;
+        progress.setAttribute('aria-valuenow', String(answered));
+    };
+    questions.element.addEventListener('change', updateProgress);
+
     mount(page,
         h('div', { class: 'attempt-bar' },
             h('h1', null, quiz.title),
             attempt.deadline && timer),
+        progress,
         questions.element,
         status,
         h('div', { class: 'actions sticky-actions' }, submitButton));
@@ -234,14 +244,19 @@ function showResult(page, title, result, questions, actions) {
     const optionText = new Map(questions.flatMap(question => question.options.map(option => [option.id, option.text])));
     const correctCount = result.questions.filter(question => question.correct).length;
 
+    const summary = h('section', { class: 'card result-summary' },
+        h('p', { class: 'eyebrow' }, title),
+        resultRing(result.percent),
+        h('h2', { class: 'result-title' }, verdict(result.percent)),
+        h('p', { class: 'meta' }, `${formatNumber(result.score)} з ${formatNumber(result.maxScore)} балів · `
+            + `правильно ${correctCount} з ${result.questions.length}`),
+        h('div', { class: 'actions' }, actions));
+    if (result.percent >= 80) {
+        summary.append(confetti());
+    }
+
     mount(page,
-        h('section', { class: 'card result-summary' },
-            h('p', { class: 'eyebrow' }, title),
-            h('p', { class: 'result-percent' }, `${formatNumber(result.percent)}%`),
-            h('p', null, `${formatNumber(result.score)} з ${formatNumber(result.maxScore)} балів · `
-                + `правильно ${correctCount} з ${result.questions.length}`),
-            percentBar(result.percent, false),
-            h('div', { class: 'actions' }, actions)),
+        summary,
         h('h2', null, 'Розбір відповідей'),
         h('ol', { class: 'questions' }, result.questions.map(question =>
             h('li', { class: `card question ${question.correct ? 'is-correct' : 'is-wrong'}` },
@@ -257,6 +272,42 @@ function showResult(page, title, result, questions, actions) {
                     optionText.get(question.correctOptionId)),
                 question.explanation && h('p', { class: 'explanation' }, question.explanation)))));
     page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Кільце з відсотком: колір і заповнення задаються змінною --p через CSSOM (дозволено CSP). */
+export function resultRing(percent) {
+    const ring = h('div', { class: `result-ring ${percent >= 80 ? 'good' : percent < 50 ? 'bad' : ''}` },
+        h('span', null, `${formatNumber(percent)}%`));
+    ring.style.setProperty('--p', String(Math.max(0, Math.min(100, percent))));
+    return ring;
+}
+
+export function verdict(percent) {
+    if (percent === 100) {
+        return 'Ідеально! 🎉';
+    }
+    if (percent >= 80) {
+        return 'Чудовий результат!';
+    }
+    if (percent >= 50) {
+        return 'Непогано — є що підтягнути';
+    }
+    return 'Помилився? Розберемось.';
+}
+
+/** Кілька десятків кольорових смужок, що падають згори. */
+export function confetti() {
+    const colors = ['#5b3df5', '#58cc02', '#ffc800', '#ff4b4b', '#1cb0f6'];
+    const layer = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+    for (let i = 0; i < 40; i++) {
+        const piece = h('i');
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.5}s`;
+        piece.style.animationDuration = `${1.2 + Math.random() * 0.9}s`;
+        layer.append(piece);
+    }
+    return layer;
 }
 
 function percentBar(percent, withLabel = true) {
