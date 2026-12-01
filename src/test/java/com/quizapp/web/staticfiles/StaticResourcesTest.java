@@ -34,6 +34,15 @@ class StaticResourcesTest {
     }
 
     @Test
+    @DisplayName("Шрифти woff2 з підпапки віддаються з типом font/woff2")
+    void servesWebFonts() {
+        assertThat(resources.find("/fonts/test.woff2")).hasValueSatisfying(resource -> {
+            assertThat(resource.contentType()).isEqualTo("font/woff2");
+            assertThat(new String(resource.content(), StandardCharsets.UTF_8)).isEqualTo("wOF2-test-font");
+        });
+    }
+
+    @Test
     @DisplayName("Неіснуючий файл не знаходиться")
     void missingFile() {
         assertThat(resources.find("/missing.js")).isEmpty();
