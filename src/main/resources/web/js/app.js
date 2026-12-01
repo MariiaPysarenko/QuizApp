@@ -4,12 +4,22 @@
  */
 import { api, ApiError } from './api.js';
 import { h, mount, notice } from './dom.js';
-import { authView } from './auth.js';
+import { authRoutes } from './auth.js';
+import { landingPage } from './landing.js';
 import { teacherPages } from './teacher.js';
 import { studentPages } from './student.js';
 
 const PAGES_BY_ROLE = { TEACHER: teacherPages, STUDENT: studentPages };
 const ROLE_LABELS = { TEACHER: 'Викладач', STUDENT: 'Студент' };
+
+/** Сторінки для гостя: головна з демо, вхід і реєстрація. */
+const guestPages = {
+    home: '/',
+    routes: {
+        '/': landingPage,
+        ...authRoutes,
+    },
+};
 
 const root = document.getElementById('app');
 let currentUser = null;
@@ -33,8 +43,7 @@ const ctx = {
     },
     onLogin(user) {
         currentUser = user;
-        location.hash = PAGES_BY_ROLE[user.role].home;
-        render();
+        ctx.navigate(PAGES_BY_ROLE[user.role].home);
     },
 };
 
@@ -55,11 +64,7 @@ function render() {
     cleanups.forEach(cleanup => cleanup());
     cleanups = [];
 
-    if (!currentUser) {
-        mount(root, header(), h('main', { class: 'page' }, authView(ctx)));
-        return;
-    }
-    const pages = PAGES_BY_ROLE[currentUser.role];
+    const pages = currentUser ? PAGES_BY_ROLE[currentUser.role] : guestPages;
     const path = location.hash.slice(1) || pages.home;
     const match = findPage(pages.routes, path);
     if (!match) {
@@ -68,7 +73,7 @@ function render() {
     }
 
     const page = h('main', { class: 'page' });
-    mount(root, header(pages.nav, path), page);
+    mount(root, currentUser ? header(pages.nav, path) : guestHeader(), page);
     Promise.resolve()
         .then(() => match.view(page, match.params, ctx))
         .catch(error => showError(page, error));
@@ -109,7 +114,7 @@ function showError(page, error) {
 
 function header(nav = [], path = '') {
     return h('header', { class: 'topbar' },
-        h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-mark' }, '✓'), 'Quiz App'),
+        h('a', { class: 'brand', href: '#/' }, h('img', { class: 'brand-logo', src: 'img/logo.svg', alt: 'Quiz App' })),
         currentUser && h('nav', { class: 'nav' },
             nav.map(([label, href]) => h('a', {
                 href: '#' + href,
@@ -121,12 +126,35 @@ function header(nav = [], path = '') {
             h('button', { class: 'link', type: 'button', onclick: logout }, 'Вийти')));
 }
 
+function guestHeader() {
+    return h('header', { class: 'topbar' },
+        h('a', { class: 'brand', href: '#/' }, h('img', { class: 'brand-logo', src: 'img/logo.svg', alt: 'Quiz App' })),
+        h('nav', { class: 'nav' },
+            h('button', { type: 'button', onclick: () => showSection('how') }, 'Як це працює'),
+            h('button', { type: 'button', onclick: () => showSection('teachers') }, 'Викладачам'),
+            h('button', { type: 'button', onclick: () => showSection('students') }, 'Студентам')),
+        h('div', { class: 'account' },
+            h('a', { class: 'button', href: '#/login' }, 'Увійти'),
+            h('a', { class: 'button primary', href: '#/register' }, 'Реєстрація')));
+}
+
+/** Прокручує головну до розділу; з інших сторінок спершу повертає на головну. */
+function showSection(id) {
+    const scroll = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (location.hash.length > 2) {
+        ctx.navigate('/');
+        setTimeout(scroll, 60);
+    } else {
+        scroll();
+    }
+}
+
 async function logout() {
     try {
         await api('POST', '/auth/logout');
     } finally {
         currentUser = null;
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', location.pathname + '#/');
         render();
     }
 }

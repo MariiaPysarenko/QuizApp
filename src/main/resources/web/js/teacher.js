@@ -4,13 +4,15 @@
  */
 import { api } from './api.js';
 import { field, formatNumber, h, mount, notice, withStatus } from './dom.js';
-import { quizMeta, statusBadge } from './labels.js';
+import { firstName, plural, quizMeta, statusBadge } from './labels.js';
 import { studentsPage } from './students.js';
 
 export const teacherPages = {
-    home: '/quizzes',
-    nav: [['Мої квізи', '/quizzes'], ['Студенти', '/students'], ['Новий квіз', '/quizzes/new'], ['Імпорт з Google Forms', '/import']],
+    home: '/home',
+    nav: [['Головна', '/home'], ['Мої квізи', '/quizzes'], ['Студенти', '/students'], ['Новий квіз', '/quizzes/new'],
+        ['Імпорт з Google Forms', '/import']],
     routes: {
+        '/home': homePage,
         '/quizzes': quizListPage,
         '/quizzes/new': newQuizPage,
         '/quizzes/:id': quizPage,
@@ -18,6 +20,58 @@ export const teacherPages = {
         '/students': studentsPage,
     },
 };
+
+/** Головна викладача: зведення, хто потребує уваги, чернетки і швидкі дії. */
+async function homePage(page, params, ctx) {
+    const [quizzes, students] = await Promise.all([api('GET', '/quizzes'), api('GET', '/teacher/students')]);
+    const drafts = quizzes.filter(quiz => quiz.status === 'DRAFT');
+    const published = quizzes.length - drafts.length;
+    const atRisk = students.filter(student => student.risks.length > 0);
+
+    mount(page,
+        h('div', { class: 'page-head welcome' },
+            h('div', null,
+                h('h1', null, `Вітаємо, ${firstName(ctx.user.email)}!`),
+                h('p', { class: 'lead' }, atRisk.length > 0
+                    ? `${plural(atRisk.length, 'студент потребує', 'студенти потребують', 'студентів потребують')} уваги.`
+                    : quizzes.length === 0 ? 'Почніть із першого квізу.' : 'Група працює в робочому темпі.')),
+            h('div', { class: 'actions' },
+                h('a', { class: 'button', href: '#/import' }, 'Імпорт з Google Forms'),
+                h('a', { class: 'button primary', href: '#/quizzes/new' }, 'Новий квіз'))),
+        h('div', { class: 'stats' },
+            stat('Опубліковано', String(published)),
+            stat('Чернетки', String(drafts.length)),
+            stat('Студентів', String(students.length)),
+            stat('У зоні ризику', String(atRisk.length), atRisk.length > 0 ? 'stat-alert' : 'stat-good')),
+        quizzes.length === 0 && h('section', { class: 'card callout' },
+            h('div', null,
+                h('h2', null, 'Перший квіз — за хвилину'),
+                h('p', { class: 'muted' }, 'Створіть квіз вручну або вставте посилання на готову Google Form у режимі «Тест».')),
+            h('a', { class: 'button primary big', href: '#/import' }, 'Імпортувати')),
+        atRisk.length > 0 && h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Потребують уваги'),
+            h('a', { href: '#/students' }, 'Усі студенти →')),
+        atRisk.length > 0 && h('div', { class: 'grid' }, atRisk.slice(0, 3).map(student =>
+            h('article', { class: 'card risk-card' },
+                h('h3', null, student.email),
+                h('p', { class: 'meta' }, `Середній ${formatNumber(student.averagePercent)}%`),
+                h('ul', { class: 'risk-list' }, student.risks.slice(0, 2).map(risk =>
+                    h('li', { class: `risk risk-${risk.code.toLowerCase()}` }, risk.message)))))),
+        drafts.length > 0 && h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Чернетки'),
+            h('a', { href: '#/quizzes' }, 'Усі квізи →')),
+        drafts.length > 0 && h('ul', { class: 'recent' }, drafts.slice(0, 5).map(quiz =>
+            h('li', { class: 'card recent-item' },
+                h('a', { class: 'recent-title', href: `#/quizzes/${quiz.id}` }, quiz.title),
+                h('span', { class: 'meta' }, quizMeta(quiz)),
+                publishButton(quiz.id, () => ctx.navigate('/home'))))));
+}
+
+function stat(label, value, extraClass) {
+    return h('div', { class: `card stat ${extraClass ?? ''}` },
+        h('span', { class: 'stat-label' }, label),
+        h('span', { class: 'stat-value' }, value));
+}
 
 async function quizListPage(page, params, ctx) {
     const quizzes = await api('GET', '/quizzes');

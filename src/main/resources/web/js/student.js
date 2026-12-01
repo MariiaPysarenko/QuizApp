@@ -5,12 +5,13 @@
  */
 import { api, ApiError } from './api.js';
 import { formatDateTime, formatNumber, h, mount, notice } from './dom.js';
-import { plural, quizMeta, SCORING_MODE } from './labels.js';
+import { firstName, plural, quizMeta, SCORING_MODE } from './labels.js';
 
 export const studentPages = {
-    home: '/quizzes',
-    nav: [['Квізи', '/quizzes'], ['Робота над помилками', '/practice'], ['Історія', '/history']],
+    home: '/home',
+    nav: [['Головна', '/home'], ['Квізи', '/quizzes'], ['Робота над помилками', '/practice'], ['Історія', '/history']],
     routes: {
+        '/home': homePage,
         '/quizzes': quizListPage,
         '/quizzes/:id': quizPage,
         '/practice': practicePage,
@@ -19,6 +20,64 @@ export const studentPages = {
 };
 
 const ATTEMPT_STATUS = { IN_PROGRESS: 'Не завершено', COMPLETED: 'Завершено', EXPIRED: 'Час вичерпано' };
+
+/** Головна студента: що робити далі — помилки, нові квізи, останні результати. */
+async function homePage(page, params, ctx) {
+    const [quizzes, attempts, practice] = await Promise.all([
+        api('GET', '/quizzes'), api('GET', '/me/attempts'), api('GET', '/me/practice')]);
+    const completed = attempts
+        .filter(attempt => attempt.type === 'QUIZ' && attempt.status === 'COMPLETED')
+        .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+    const doneQuizIds = new Set(completed.map(attempt => attempt.quizId));
+    const newQuizzes = quizzes.filter(quiz => !doneQuizIds.has(quiz.id));
+    const mistakes = practice.questions.length;
+    const average = completed.length === 0 ? null
+        : completed.reduce((sum, attempt) => sum + attempt.percent, 0) / completed.length;
+
+    mount(page,
+        h('section', { class: 'welcome' },
+            h('h1', null, `Привіт, ${firstName(ctx.user.email)}! 👋`),
+            h('p', { class: 'lead' }, mistakes > 0
+                ? `${plural(mistakes, 'помилка чекає', 'помилки чекають', 'помилок чекають')} на виправлення — кілька хвилин, і їх стане менше.`
+                : newQuizzes.length > 0
+                    ? 'Є нові квізи — саме час перевірити себе.'
+                    : 'Усе пройдено й виправлено. Так тримати!')),
+        h('div', { class: 'stats' },
+            homeStat('Пройдено квізів', String(doneQuizIds.size)),
+            homeStat('Середній результат', average === null ? '—' : `${formatNumber(Math.round(average))}%`),
+            homeStat('Помилок до виправлення', String(mistakes), mistakes > 0 ? 'stat-warn' : 'stat-good')),
+        mistakes > 0 && h('section', { class: 'card callout' },
+            h('div', null,
+                h('h2', null, 'Робота над помилками'),
+                h('p', { class: 'muted' }, 'Запитання, на які ти востаннє відповів неправильно. Правильна відповідь прибирає їх зі списку.')),
+            h('a', { class: 'button good big', href: '#/practice' }, 'Виправити помилки')),
+        h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Нові квізи'),
+            h('a', { href: '#/quizzes' }, 'Усі квізи →')),
+        newQuizzes.length === 0
+            ? h('div', { class: 'empty' }, h('p', null, 'Нових квізів немає — ти пройшов усе, що опубліковано.'))
+            : h('div', { class: 'grid' }, newQuizzes.slice(0, 3).map(quiz =>
+                h('article', { class: 'card quiz-card' },
+                    h('h2', null, quiz.title),
+                    h('p', { class: 'meta' }, quizMeta(quiz)),
+                    h('div', { class: 'actions' },
+                        h('a', { class: 'button primary', href: `#/quizzes/${quiz.id}` }, 'Пройти'))))),
+        completed.length > 0 && h('div', { class: 'page-head section-head' },
+            h('h2', null, 'Останні результати'),
+            h('a', { href: '#/history' }, 'Уся історія →')),
+        completed.length > 0 && h('ul', { class: 'recent' }, completed.slice(0, 3).map(attempt =>
+            h('li', { class: 'card recent-item' },
+                h('span', { class: 'recent-title' }, attempt.title ?? 'Квіз видалено'),
+                h('span', { class: 'meta' }, formatDateTime(attempt.completedAt)),
+                h('span', { class: `score-pill ${attempt.percent >= 80 ? 'good' : attempt.percent < 50 ? 'bad' : ''}` },
+                    `${formatNumber(attempt.percent)}%`)))));
+}
+
+function homeStat(label, value, extraClass) {
+    return h('div', { class: `card stat ${extraClass ?? ''}` },
+        h('span', { class: 'stat-label' }, label),
+        h('span', { class: 'stat-value' }, value));
+}
 
 async function quizListPage(page) {
     const quizzes = await api('GET', '/quizzes');
@@ -76,10 +135,20 @@ function runAttempt(page, attempt, ctx) {
     const submitButton = h('button', { class: 'primary', type: 'button', onclick: () => submit(false) }, 'Надіслати відповіді');
     let finished = false;
 
+    const progress = h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Відповіді' },
+        h('span', { class: 'progress-fill' }));
+    const updateProgress = () => {
+        const answered = questions.answers().filter(answer => answer.optionId !== null).length;
+        progress.firstChild.style.width = `${(answered / quiz.questions.length) * 100}%`;
+        progress.setAttribute('aria-valuenow', String(answered));
+    };
+    questions.element.addEventListener('change', updateProgress);
+
     mount(page,
         h('div', { class: 'attempt-bar' },
             h('h1', null, quiz.title),
             attempt.deadline && timer),
+        progress,
         questions.element,
         status,
         h('div', { class: 'actions sticky-actions' }, submitButton));
@@ -234,14 +303,19 @@ function showResult(page, title, result, questions, actions) {
     const optionText = new Map(questions.flatMap(question => question.options.map(option => [option.id, option.text])));
     const correctCount = result.questions.filter(question => question.correct).length;
 
+    const summary = h('section', { class: 'card result-summary' },
+        h('p', { class: 'eyebrow' }, title),
+        resultRing(result.percent),
+        h('h2', { class: 'result-title' }, verdict(result.percent)),
+        h('p', { class: 'meta' }, `${formatNumber(result.score)} з ${formatNumber(result.maxScore)} балів · `
+            + `правильно ${correctCount} з ${result.questions.length}`),
+        h('div', { class: 'actions' }, actions));
+    if (result.percent >= 80) {
+        summary.append(confetti());
+    }
+
     mount(page,
-        h('section', { class: 'card result-summary' },
-            h('p', { class: 'eyebrow' }, title),
-            h('p', { class: 'result-percent' }, `${formatNumber(result.percent)}%`),
-            h('p', null, `${formatNumber(result.score)} з ${formatNumber(result.maxScore)} балів · `
-                + `правильно ${correctCount} з ${result.questions.length}`),
-            percentBar(result.percent, false),
-            h('div', { class: 'actions' }, actions)),
+        summary,
         h('h2', null, 'Розбір відповідей'),
         h('ol', { class: 'questions' }, result.questions.map(question =>
             h('li', { class: `card question ${question.correct ? 'is-correct' : 'is-wrong'}` },
@@ -257,6 +331,42 @@ function showResult(page, title, result, questions, actions) {
                     optionText.get(question.correctOptionId)),
                 question.explanation && h('p', { class: 'explanation' }, question.explanation)))));
     page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Кільце з відсотком: колір і заповнення задаються змінною --p через CSSOM (дозволено CSP). */
+export function resultRing(percent) {
+    const ring = h('div', { class: `result-ring ${percent >= 80 ? 'good' : percent < 50 ? 'bad' : ''}` },
+        h('span', null, `${formatNumber(percent)}%`));
+    ring.style.setProperty('--p', String(Math.max(0, Math.min(100, percent))));
+    return ring;
+}
+
+export function verdict(percent) {
+    if (percent === 100) {
+        return 'Ідеально! 🎉';
+    }
+    if (percent >= 80) {
+        return 'Чудовий результат!';
+    }
+    if (percent >= 50) {
+        return 'Непогано — є що підтягнути';
+    }
+    return 'Помилився? Розберемось.';
+}
+
+/** Кілька десятків кольорових смужок, що падають згори. */
+export function confetti() {
+    const colors = ['#5b3df5', '#58cc02', '#ffc800', '#ff4b4b', '#1cb0f6'];
+    const layer = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+    for (let i = 0; i < 40; i++) {
+        const piece = h('i');
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.5}s`;
+        piece.style.animationDuration = `${1.2 + Math.random() * 0.9}s`;
+        layer.append(piece);
+    }
+    return layer;
 }
 
 function percentBar(percent, withLabel = true) {

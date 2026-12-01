@@ -26,3 +26,9 @@ export function plural(count, one, few, many) {
             : many;
     return `${count} ${word}`;
 }
+
+/** Частина email до @ з великої літери: maria.k@uni.ua → Maria.k */
+export function firstName(email) {
+    const name = email.split('@')[0];
+    return name.charAt(0).toUpperCase() + name.slice(1);
+}
