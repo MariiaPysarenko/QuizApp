@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Файли вебінтерфейсу (HTML, CSS, JS), які лежать у classpath.
+ * Файли вебінтерфейсу (HTML, CSS, JS, шрифти), які лежать у classpath.
  * <p>
  * Віддаються лише файли з дозволеними розширеннями, а шляхи з {@code ..}, {@code .},
  * порожніми сегментами чи зворотною косою рискою відхиляються. Так через сервер не можна
@@ -28,7 +28,8 @@ public final class StaticResources {
             "js", "text/javascript; charset=UTF-8",
             "svg", "image/svg+xml",
             "png", "image/png",
-            "ico", "image/x-icon");
+            "ico", "image/x-icon",
+            "woff2", "font/woff2");
 
     private final String root;
 
