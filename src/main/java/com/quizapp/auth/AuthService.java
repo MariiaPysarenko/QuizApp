@@ -58,7 +58,7 @@ public class AuthService {
         if (users.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException("Користувач з таким email уже існує");
         }
-        return users.save(new User(null, normalizedEmail, hasher.hash(password), role, clock.instant()));
+        return users.save(new User(null, normalizedEmail, null, hasher.hash(password), role, clock.instant()));
     }
 
     /** Повертає користувача; для невідомого email і невірного пароля помилка однакова. */

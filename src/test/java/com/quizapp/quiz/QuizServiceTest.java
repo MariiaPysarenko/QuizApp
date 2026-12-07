@@ -118,6 +118,6 @@ class QuizServiceTest {
     }
 
     private static User user(long id, Role role) {
-        return new User(id, "user" + id + "@example.com", "hash", role, Instant.EPOCH);
+        return new User(id, "user" + id + "@example.com", "User " + id, "hash", role, Instant.EPOCH);
     }
 }

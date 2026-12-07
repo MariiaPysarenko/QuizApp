@@ -136,7 +136,7 @@ class AnalyticsServiceTest {
     // ---------- helpers ----------
 
     private User user(String email, Role role) {
-        return users.save(new User(null, email, "hash", role, T0));
+        return users.save(new User(null, email, null, "hash", role, T0));
     }
 
     /** Квіз із двома запитаннями: на 2 бали і на 1 бал. */

@@ -51,7 +51,7 @@ abstract class RepositoryContractTest {
     @Test
     @DisplayName("Користувач зберігається, отримує id і знаходиться за id та email")
     void savesAndFindsUser() {
-        User saved = users.save(new User(null, "maria@example.com", "hash", Role.TEACHER, T0));
+        User saved = users.save(new User(null, "maria@example.com", "Марія Писаренко", "hash", Role.TEACHER, T0));
 
         assertThat(saved.id()).isNotNull();
         assertThat(users.findById(saved.id()).orElseThrow()).isEqualTo(saved);
@@ -61,11 +61,22 @@ abstract class RepositoryContractTest {
     }
 
     @Test
+    @DisplayName("Ім'я зберігається; акаунт без імені (створений до появи поля) теж зберігається")
+    void storesUserName() {
+        User named = users.save(new User(null, "maria@example.com", "Марія Писаренко", "hash", Role.STUDENT, T0));
+        User unnamed = users.save(new User(null, "old@example.com", null, "hash", Role.STUDENT, T0));
+
+        assertThat(users.findById(named.id()).orElseThrow().name()).isEqualTo("Марія Писаренко");
+        assertThat(users.findByEmail("old@example.com").orElseThrow().name()).isNull();
+        assertThat(users.findById(unnamed.id()).orElseThrow()).isEqualTo(unnamed);
+    }
+
+    @Test
     @DisplayName("Email унікальний")
     void emailIsUnique() {
-        users.save(new User(null, "maria@example.com", "hash", Role.STUDENT, T0));
+        users.save(new User(null, "maria@example.com", "Марія", "hash", Role.STUDENT, T0));
 
-        assertThatThrownBy(() -> users.save(new User(null, "maria@example.com", "other", Role.STUDENT, T0)))
+        assertThatThrownBy(() -> users.save(new User(null, "maria@example.com", "Інша Марія", "other", Role.STUDENT, T0)))
                 .isInstanceOf(ConflictException.class);
     }
 
@@ -188,7 +199,7 @@ abstract class RepositoryContractTest {
     @DisplayName("Історія — лише завершені спроби користувача, за часом завершення, з практикою")
     void findsCompletedAttemptsOfUser() {
         User student = student();
-        User other = users.save(new User(null, "other@example.com", "hash", Role.STUDENT, T0));
+        User other = users.save(new User(null, "other@example.com", "Олег", "hash", Role.STUDENT, T0));
         Quiz quiz = quizzes.save(fullQuiz(teacher().id()));
 
         Attempt late = attempts.save(Attempt.startQuiz(student.id(), quiz.id(), T0));
@@ -209,7 +220,7 @@ abstract class RepositoryContractTest {
     @DisplayName("Завершені спроби квізу — усіх студентів, за часом завершення, без незавершених, практики й інших квізів")
     void findsCompletedAttemptsOfQuiz() {
         User student = student();
-        User other = users.save(new User(null, "other@example.com", "hash", Role.STUDENT, T0));
+        User other = users.save(new User(null, "other@example.com", "Олег", "hash", Role.STUDENT, T0));
         long teacherId = teacher().id();
         Quiz quiz = quizzes.save(fullQuiz(teacherId));
         Quiz anotherQuiz = quizzes.save(fullQuiz(teacherId));
@@ -234,11 +245,11 @@ abstract class RepositoryContractTest {
     // ---------- helpers ----------
 
     private User teacher() {
-        return users.save(new User(null, "teacher@example.com", "hash", Role.TEACHER, T0));
+        return users.save(new User(null, "teacher@example.com", "Викладач", "hash", Role.TEACHER, T0));
     }
 
     private User student() {
-        return users.save(new User(null, "student@example.com", "hash", Role.STUDENT, T0));
+        return users.save(new User(null, "student@example.com", "Студент", "hash", Role.STUDENT, T0));
     }
 
     private static Quiz fullQuiz(long creatorId) {
@@ -250,11 +261,11 @@ abstract class RepositoryContractTest {
                 .timeLimit(Duration.ofMinutes(10))
                 .status(QuizStatus.DRAFT)
                 .question("Який модифікатор приховує поле?")
-                .wrong("public").correct("private").wrong("protected")
-                .points(2)
-                .explanation("Інкапсуляція")
+                    .wrong("public").correct("private").wrong("protected")
+                    .points(2)
+                    .explanation("Інкапсуляція")
                 .question("Що виконує байт-код?")
-                .correct("JVM").wrong("javac")
+                    .correct("JVM").wrong("javac")
                 .build();
     }
 }

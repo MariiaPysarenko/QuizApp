@@ -60,7 +60,7 @@ public class JdbcUserRepository implements UserRepository {
             statement.setString(3, user.role().name());
             setInstant(statement, 4, user.createdAt());
             long id = insertReturningId(statement);
-            return new User(id, user.email(), user.passwordHash(), user.role(), user.createdAt());
+            return new User(id, user.email(), user.name(), user.passwordHash(), user.role(), user.createdAt());
         }
     }
 
@@ -93,7 +93,7 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     private static User map(ResultSet rs) throws SQLException {
-        return new User(rs.getLong("id"), rs.getString("email"), rs.getString("password_hash"),
+        return new User(rs.getLong("id"), rs.getString("email"), null, rs.getString("password_hash"),
                 Role.valueOf(rs.getString("role")), getInstant(rs, "created_at"));
     }
 }
