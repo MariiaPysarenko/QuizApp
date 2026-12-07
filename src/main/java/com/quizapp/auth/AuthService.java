@@ -22,6 +22,8 @@ import java.util.regex.Pattern;
 public class AuthService {
 
     static final int MIN_PASSWORD_LENGTH = 8;
+    static final int MIN_NAME_LENGTH = 2;
+    static final int MAX_NAME_LENGTH = 60;
     static final String INVALID_CREDENTIALS = "Невірний email або пароль";
 
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -47,6 +49,10 @@ public class AuthService {
         if (!EMAIL.matcher(normalizedEmail).matches()) {
             throw new ValidationException("Некоректний email");
         }
+        String trimmedName = name == null ? "" : name.strip();
+        if (trimmedName.length() < MIN_NAME_LENGTH || trimmedName.length() > MAX_NAME_LENGTH) {
+            throw new ValidationException("Вкажіть ім'я від " + MIN_NAME_LENGTH + " до " + MAX_NAME_LENGTH + " символів");
+        }
         if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             throw new ValidationException("Пароль має містити щонайменше " + MIN_PASSWORD_LENGTH + " символів");
         }
@@ -59,7 +65,7 @@ public class AuthService {
         if (users.findByEmail(normalizedEmail).isPresent()) {
             throw new ConflictException("Користувач з таким email уже існує");
         }
-        return users.save(new User(null, normalizedEmail, null, hasher.hash(password), role, clock.instant()));
+        return users.save(new User(null, normalizedEmail, trimmedName, hasher.hash(password), role, clock.instant()));
     }
 
     /** Повертає користувача; для невідомого email і невірного пароля помилка однакова. */

@@ -14,6 +14,9 @@ public record User(Long id, String email, String name, String passwordHash, Role
 
     /** Ім'я для показу; в акаунта без імені — частина email до @. */
     public String displayName() {
-        return null;
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        return email.substring(0, email.indexOf('@'));
     }
 }

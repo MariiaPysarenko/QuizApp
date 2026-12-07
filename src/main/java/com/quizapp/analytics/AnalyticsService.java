@@ -119,7 +119,7 @@ public class AnalyticsService {
         }
 
         int openMistakes = (int) lastAnswerCorrect.values().stream().filter(correct -> !correct).count();
-        return new StudentActivity(student.id(), student.email(), null, percents, mistakes, openMistakes,
+        return new StudentActivity(student.id(), student.email(), student.displayName(), percents, mistakes, openMistakes,
                 everWrong.size() - openMistakes, practiceSessions, quizTime, lastActivity);
     }
 
