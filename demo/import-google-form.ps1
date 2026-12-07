@@ -1,4 +1,4 @@
-# Імпорт Google Form за посиланням через Google Forms API.
+﻿# Імпорт Google Form за посиланням через Google Forms API.
 #
 # Сервер має бути запущений зі змінною GOOGLE_CREDENTIALS (див. README).
 # Під час першого імпорту на цьому комп'ютері відкриється браузер для входу в Google.
@@ -23,7 +23,7 @@ function Call($Method, $Path, $Session, $Body) {
 
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $email = "teacher$(Get-Date -Format 'HHmmss')@example.com"
-Call POST "/auth/register" $session @{ email = $email; password = "secret-password"; role = "TEACHER"; inviteCode = $InviteCode } | Out-Null
+Call POST "/auth/register" $session @{ email = $email; name = "Викладач"; password = "secret-password"; role = "TEACHER"; inviteCode = $InviteCode } | Out-Null
 Call POST "/auth/login" $session @{ email = $email; password = "secret-password" } | Out-Null
 Write-Host "Викладач: $email"
 Write-Host "Імпорт форми... (якщо відкрився браузер — увійдіть у Google і дозвольте доступ)" -ForegroundColor Cyan

@@ -31,7 +31,7 @@ async function homePage(page, params, ctx) {
     mount(page,
         h('div', { class: 'page-head welcome' },
             h('div', null,
-                h('h1', null, `Вітаємо, ${firstName(ctx.user.email)}!`),
+                h('h1', null, `Вітаємо, ${firstName(ctx.user)}!`),
                 h('p', { class: 'lead' }, atRisk.length > 0
                     ? `${plural(atRisk.length, 'студент потребує', 'студенти потребують', 'студентів потребують')} уваги.`
                     : quizzes.length === 0 ? 'Почніть із першого квізу.' : 'Група працює в робочому темпі.')),
@@ -53,7 +53,8 @@ async function homePage(page, params, ctx) {
             h('a', { href: '#/students' }, 'Усі студенти →')),
         atRisk.length > 0 && h('div', { class: 'grid' }, atRisk.slice(0, 3).map(student =>
             h('article', { class: 'card risk-card' },
-                h('h3', null, student.email),
+                h('h3', null, student.name),
+                h('p', { class: 'meta' }, student.email),
                 h('p', { class: 'meta' }, `Середній ${formatNumber(student.averagePercent)}%`),
                 h('ul', { class: 'risk-list' }, student.risks.slice(0, 2).map(risk =>
                     h('li', { class: `risk risk-${risk.code.toLowerCase()}` }, risk.message)))))),

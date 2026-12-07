@@ -36,7 +36,7 @@ async function homePage(page, params, ctx) {
 
     mount(page,
         h('section', { class: 'welcome' },
-            h('h1', null, `Привіт, ${firstName(ctx.user.email)}! 👋`),
+            h('h1', null, `Привіт, ${firstName(ctx.user)}! 👋`),
             h('p', { class: 'lead' }, mistakes > 0
                 ? `${plural(mistakes, 'помилка чекає', 'помилки чекають', 'помилок чекають')} на виправлення — кілька хвилин, і їх стане менше.`
                 : newQuizzes.length > 0

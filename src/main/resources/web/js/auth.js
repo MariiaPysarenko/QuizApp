@@ -73,7 +73,9 @@ function registerPage(page, { role: key }, ctx) {
     const form = h('form', { class: 'card auth-card', onsubmit: submit },
         h('a', { class: 'back', href: '#/register' }, '← Змінити роль'),
         h('h1', null, role.icon, ' ', role.formTitle),
-        field('Email', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username', autofocus: true })),
+        field('Ім\'я', h('input', { name: 'name', type: 'text', required: true, minlength: 2, maxlength: 60, autocomplete: 'name', autofocus: true }),
+            role.value === 'TEACHER' ? 'Так вас бачитимуть студенти.' : 'Так тебе бачитиме викладач у рейтингу.'),
+        field('Email', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username' })),
         field('Пароль', h('input', { name: 'password', type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }),
             'Щонайменше 8 символів.'),
         role.value === 'TEACHER' && field('Код запрошення',
@@ -90,6 +92,7 @@ function registerPage(page, { role: key }, ctx) {
             const credentials = { email: data.get('email'), password: data.get('password') };
             await api('POST', '/auth/register', {
                 ...credentials,
+                name: data.get('name'),
                 role: role.value,
                 inviteCode: role.value === 'TEACHER' ? data.get('inviteCode') : null,
             });

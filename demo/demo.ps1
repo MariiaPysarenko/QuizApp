@@ -75,9 +75,9 @@ Step "Реєстрація та вхід"
 $teacherEmail = "teacher$stamp@example.com"
 $studentEmail = "student$stamp@example.com"
 
-Call POST "/auth/register" $teacher @{ email = $teacherEmail; password = $password; role = "TEACHER"; inviteCode = $InviteCode } | Out-Null
+Call POST "/auth/register" $teacher @{ email = $teacherEmail; name = "Ольга Петрівна"; password = $password; role = "TEACHER"; inviteCode = $InviteCode } | Out-Null
 Call POST "/auth/login" $teacher @{ email = $teacherEmail; password = $password } | Out-Null
-Call POST "/auth/register" $student @{ email = $studentEmail; password = $password; role = "STUDENT" } | Out-Null
+Call POST "/auth/register" $student @{ email = $studentEmail; name = "Марія Писаренко"; password = $password; role = "STUDENT" } | Out-Null
 Call POST "/auth/login" $student @{ email = $studentEmail; password = $password } | Out-Null
 
 $me = Call GET "/me" $teacher
@@ -86,7 +86,7 @@ $me = Call GET "/me" $student
 Write-Host "  Студент:  $($me.email) ($($me.role))"
 
 ExpectError "Студент реєструється викладачем без коду" {
-    Call POST "/auth/register" $student @{ email = "hacker$stamp@example.com"; password = $password; role = "TEACHER" }
+    Call POST "/auth/register" $student @{ email = "hacker$stamp@example.com"; name = "Хакер"; password = $password; role = "TEACHER" }
 }
 ExpectError "Вхід з невірним паролем" {
     Call POST "/auth/login" (New-Object Microsoft.PowerShell.Commands.WebRequestSession) @{ email = $studentEmail; password = "wrong-password" }
