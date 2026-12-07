@@ -161,6 +161,7 @@ erDiagram
     USER {
         bigint id PK
         string email UK
+        string name "порожнє в старих акаунтах"
         string password_hash
         string role "STUDENT | TEACHER"
         datetime created_at
@@ -413,7 +414,7 @@ sequenceDiagram
 
 | Метод | Шлях | Призначення | Доступ |
 |---|---|---|---|
-| POST | `/api/auth/register` | Реєстрація. Роль `TEACHER` вимагає коду запрошення з конфігурації сервера | Гість |
+| POST | `/api/auth/register` | Реєстрація: email, ім'я (2–60 символів), пароль, роль. Роль `TEACHER` вимагає коду запрошення з конфігурації сервера | Гість |
 | POST | `/api/auth/login` | Вхід | Гість |
 | POST | `/api/auth/logout` | Вихід | Користувач |
 | GET | `/api/me` | Поточний користувач | Користувач |
