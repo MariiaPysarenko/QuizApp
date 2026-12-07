@@ -8,7 +8,7 @@ import { plural } from './labels.js';
 
 const COLUMNS = [
     { key: 'rank', label: '№', num: true },
-    { key: 'email', label: 'Студент' },
+    { key: 'name', label: 'Студент' },
     { key: 'attempts', label: 'Спроби', num: true },
     { key: 'averagePercent', label: 'Середній', num: true },
     { key: 'bestPercent', label: 'Кращий', num: true },
@@ -68,7 +68,7 @@ export async function studentsPage(page) {
             h('button', {
                 class: `sort ${active ? 'active' : ''}`, type: 'button',
                 onclick: () => {
-                    state.ascending = active ? !state.ascending : column.key === 'rank' || column.key === 'email';
+                    state.ascending = active ? !state.ascending : column.key === 'rank' || column.key === 'name';
                     state.sortKey = column.key;
                     renderTable();
                 },
@@ -114,7 +114,8 @@ function riskSection(students) {
         h('h2', null, 'Потребують уваги'),
         h('div', { class: 'grid' }, atRisk.map(student =>
             h('article', { class: 'card risk-card' },
-                h('h3', null, student.email),
+                h('h3', null, student.name),
+                h('p', { class: 'meta' }, student.email),
                 h('p', { class: 'meta' }, `Середній ${formatNumber(student.averagePercent)}% · `
                     + plural(student.attempts, 'спроба', 'спроби', 'спроб')),
                 h('ul', { class: 'risk-list' }, student.risks.map(risk =>
@@ -124,8 +125,10 @@ function riskSection(students) {
 function studentRow(student) {
     return h('tr', { class: student.risks.length > 0 ? 'row-risk' : null },
         h('td', { class: 'num' }, rankMark(student.rank)),
-        h('td', null, student.email,
-            student.risks.length > 0 && h('span', { class: 'badge badge-risk', title: student.risks.map(risk => risk.message).join('\n') }, 'ризик')),
+        h('td', null,
+            h('span', { class: 'student-name' }, student.name),
+            student.risks.length > 0 && h('span', { class: 'badge badge-risk', title: student.risks.map(risk => risk.message).join('\n') }, 'ризик'),
+            h('span', { class: 'student-email' }, student.email)),
         h('td', { class: 'num' }, student.attempts),
         h('td', { class: 'num' }, `${formatNumber(student.averagePercent)}%`),
         h('td', { class: 'num' }, `${formatNumber(student.bestPercent)}%`),

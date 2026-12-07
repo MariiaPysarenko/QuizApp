@@ -20,7 +20,7 @@ import static com.quizapp.persistence.jdbc.JdbcSupport.setInstant;
  */
 public class JdbcUserRepository implements UserRepository {
 
-    private static final String COLUMNS = "id, email, password_hash, role, created_at";
+    private static final String COLUMNS = "id, email, name, password_hash, role, created_at";
 
     private final Database database;
 
@@ -53,24 +53,26 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     private static User insert(Connection connection, User user) throws SQLException {
-        String sql = "INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, ?, ?) RETURNING id";
+        String sql = "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, user.email());
-            statement.setString(2, user.passwordHash());
-            statement.setString(3, user.role().name());
-            setInstant(statement, 4, user.createdAt());
+            statement.setString(2, user.name());
+            statement.setString(3, user.passwordHash());
+            statement.setString(4, user.role().name());
+            setInstant(statement, 5, user.createdAt());
             long id = insertReturningId(statement);
-            return new User(id, user.email(), user.passwordHash(), user.role(), user.createdAt());
+            return new User(id, user.email(), user.name(), user.passwordHash(), user.role(), user.createdAt());
         }
     }
 
     private static User update(Connection connection, User user) throws SQLException {
-        String sql = "UPDATE users SET email = ?, password_hash = ?, role = ? WHERE id = ?";
+        String sql = "UPDATE users SET email = ?, name = ?, password_hash = ?, role = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, user.email());
-            statement.setString(2, user.passwordHash());
-            statement.setString(3, user.role().name());
-            statement.setLong(4, user.id());
+            statement.setString(2, user.name());
+            statement.setString(3, user.passwordHash());
+            statement.setString(4, user.role().name());
+            statement.setLong(5, user.id());
             statement.executeUpdate();
             return user;
         }
@@ -93,7 +95,7 @@ public class JdbcUserRepository implements UserRepository {
     }
 
     private static User map(ResultSet rs) throws SQLException {
-        return new User(rs.getLong("id"), rs.getString("email"), rs.getString("password_hash"),
+        return new User(rs.getLong("id"), rs.getString("email"), rs.getString("name"), rs.getString("password_hash"),
                 Role.valueOf(rs.getString("role")), getInstant(rs, "created_at"));
     }
 }

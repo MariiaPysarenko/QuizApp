@@ -26,7 +26,7 @@ public class InMemoryUserRepository implements UserRepository {
             throw new ConflictException("Користувач з таким email уже існує");
         }
         User stored = user.id() != null ? user : new User(
-                sequence.incrementAndGet(), user.email(), user.passwordHash(), user.role(), user.createdAt());
+                sequence.incrementAndGet(), user.email(), user.name(), user.passwordHash(), user.role(), user.createdAt());
         users.put(stored.id(), stored);
         return stored;
     }

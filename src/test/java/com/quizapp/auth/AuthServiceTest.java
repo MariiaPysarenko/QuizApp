@@ -31,10 +31,11 @@ class AuthServiceTest {
     @Test
     @DisplayName("Студент реєструється, пароль зберігається лише як хеш")
     void registersStudent() {
-        User user = auth.register("maria@example.com", PASSWORD, Role.STUDENT, null);
+        User user = auth.register("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null);
 
         assertThat(user.id()).isNotNull();
         assertThat(user.email()).isEqualTo("maria@example.com");
+        assertThat(user.name()).isEqualTo("Марія");
         assertThat(user.role()).isEqualTo(Role.STUDENT);
         assertThat(user.createdAt()).isEqualTo(NOW);
         assertThat(user.passwordHash().contains(PASSWORD)).isFalse();
@@ -43,9 +44,27 @@ class AuthServiceTest {
     }
 
     @Test
+    @DisplayName("Ім'я зберігається без пробілів на початку й у кінці")
+    void trimsName() {
+        User user = auth.register("maria@example.com", "  Марія Писаренко  ", PASSWORD, Role.STUDENT, null);
+
+        assertThat(user.name()).isEqualTo("Марія Писаренко");
+    }
+
+    @Test
+    @DisplayName("Без імені, з порожнім, надто коротким або задовгим ім'ям реєстрація неможлива")
+    void rejectsInvalidName() {
+        for (String name : new String[] {null, "   ", "М", "М".repeat(61)}) {
+            assertThatThrownBy(() -> auth.register("maria@example.com", name, PASSWORD, Role.STUDENT, null))
+                    .isInstanceOf(ValidationException.class);
+        }
+        assertThat(users.findByEmail("maria@example.com").isPresent()).isFalse();
+    }
+
+    @Test
     @DisplayName("Email зберігається без пробілів і в нижньому регістрі")
     void normalizesEmail() {
-        User user = auth.register("  Maria@Example.COM ", PASSWORD, Role.STUDENT, null);
+        User user = auth.register("  Maria@Example.COM ", "Марія", PASSWORD, Role.STUDENT, null);
 
         assertThat(user.email()).isEqualTo("maria@example.com");
     }
@@ -53,16 +72,16 @@ class AuthServiceTest {
     @Test
     @DisplayName("Не можна зареєструвати той самий email двічі, незалежно від регістру")
     void rejectsDuplicateEmail() {
-        auth.register("maria@example.com", PASSWORD, Role.STUDENT, null);
+        auth.register("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null);
 
-        assertThatThrownBy(() -> auth.register("MARIA@example.com", PASSWORD, Role.STUDENT, null))
+        assertThatThrownBy(() -> auth.register("MARIA@example.com", "Марія", PASSWORD, Role.STUDENT, null))
                 .isInstanceOf(ConflictException.class);
     }
 
     @Test
     @DisplayName("Некоректний email відхиляється")
     void rejectsInvalidEmail() {
-        assertThatThrownBy(() -> auth.register("maria.example.com", PASSWORD, Role.STUDENT, null))
+        assertThatThrownBy(() -> auth.register("maria.example.com", "Марія", PASSWORD, Role.STUDENT, null))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("email");
     }
@@ -70,7 +89,7 @@ class AuthServiceTest {
     @Test
     @DisplayName("Пароль коротший за 8 символів відхиляється")
     void rejectsShortPassword() {
-        assertThatThrownBy(() -> auth.register("maria@example.com", "1234567", Role.STUDENT, null))
+        assertThatThrownBy(() -> auth.register("maria@example.com", "Марія", "1234567", Role.STUDENT, null))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("Пароль");
     }
@@ -78,14 +97,14 @@ class AuthServiceTest {
     @Test
     @DisplayName("Без ролі зареєструватися не можна")
     void rejectsMissingRole() {
-        assertThatThrownBy(() -> auth.register("maria@example.com", PASSWORD, null, null))
+        assertThatThrownBy(() -> auth.register("maria@example.com", "Марія", PASSWORD, null, null))
                 .isInstanceOf(ValidationException.class);
     }
 
     @Test
     @DisplayName("Викладач реєструється з правильним кодом запрошення")
     void registersTeacherWithInviteCode() {
-        User teacher = auth.register("teacher@example.com", PASSWORD, Role.TEACHER, INVITE_CODE);
+        User teacher = auth.register("teacher@example.com", "Марія", PASSWORD, Role.TEACHER, INVITE_CODE);
 
         assertThat(teacher.role()).isEqualTo(Role.TEACHER);
     }
@@ -93,9 +112,9 @@ class AuthServiceTest {
     @Test
     @DisplayName("Без правильного коду запрошення викладачем стати не можна")
     void rejectsTeacherWithWrongInviteCode() {
-        assertThatThrownBy(() -> auth.register("teacher@example.com", PASSWORD, Role.TEACHER, "wrong"))
+        assertThatThrownBy(() -> auth.register("teacher@example.com", "Марія", PASSWORD, Role.TEACHER, "wrong"))
                 .isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> auth.register("teacher@example.com", PASSWORD, Role.TEACHER, null))
+        assertThatThrownBy(() -> auth.register("teacher@example.com", "Марія", PASSWORD, Role.TEACHER, null))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(users.findByEmail("teacher@example.com").isPresent()).isFalse();
     }
@@ -105,7 +124,7 @@ class AuthServiceTest {
     void teacherRegistrationDisabledWithoutConfiguredCode() {
         AuthService withoutCode = new AuthService(users, hasher, null, new TestClock(NOW));
 
-        assertThatThrownBy(() -> withoutCode.register("teacher@example.com", PASSWORD, Role.TEACHER, null))
+        assertThatThrownBy(() -> withoutCode.register("teacher@example.com", "Марія", PASSWORD, Role.TEACHER, null))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -114,7 +133,7 @@ class AuthServiceTest {
     @Test
     @DisplayName("Вхід з правильним паролем повертає користувача")
     void logsInWithCorrectPassword() {
-        User registered = auth.register("maria@example.com", PASSWORD, Role.STUDENT, null);
+        User registered = auth.register("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null);
 
         User loggedIn = auth.login(" MARIA@example.com", PASSWORD);
 
@@ -124,7 +143,7 @@ class AuthServiceTest {
     @Test
     @DisplayName("Невірний пароль і невідомий email дають однакову помилку")
     void sameErrorForWrongPasswordAndUnknownEmail() {
-        auth.register("maria@example.com", PASSWORD, Role.STUDENT, null);
+        auth.register("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null);
 
         assertThatThrownBy(() -> auth.login("maria@example.com", "wrong-password"))
                 .isInstanceOf(UnauthorizedException.class)

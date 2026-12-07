@@ -350,6 +350,8 @@ button.wide, .button.wide { width: 100%; margin-top: .4rem; padding: .9rem; }
 .ranking .sort:hover, .ranking .sort:active { transform: none; box-shadow: none; }
 .ranking .sort.active { color: var(--primary); }
 .row-risk td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
+.student-name { font-weight: 800; }
+.student-email { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; }
 .badge-risk { background: var(--bad-soft); color: var(--bad-ink); }
 .medal {
     display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%;

@@ -48,7 +48,7 @@ class QuizAppApiTest {
     @DisplayName("Реєстрація, вхід, поточний користувач і вихід")
     void registerLoginMeLogout() {
         ApiResponse registered = call(student, "POST", "/api/auth/register",
-                new RegisterRequest("maria@example.com", PASSWORD, Role.STUDENT, null));
+                new RegisterRequest("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null));
         assertThat(registered.status()).isEqualTo(201);
 
         assertThat(call(student, "GET", "/api/me", null).status()).isEqualTo(401);
@@ -59,6 +59,7 @@ class QuizAppApiTest {
         ApiResponse me = call(student, "GET", "/api/me", null);
         assertThat(me.status()).isEqualTo(200);
         assertThat(((UserView) me.body()).email()).isEqualTo("maria@example.com");
+        assertThat(((UserView) me.body()).name()).isEqualTo("Марія");
 
         assertThat(call(student, "POST", "/api/auth/logout", null).status()).isEqualTo(204);
         assertThat(call(student, "GET", "/api/me", null).status()).isEqualTo(401);
@@ -67,7 +68,7 @@ class QuizAppApiTest {
     @Test
     @DisplayName("Невірний пароль — 401")
     void wrongPasswordGives401() {
-        call(student, "POST", "/api/auth/register", new RegisterRequest("maria@example.com", PASSWORD, Role.STUDENT, null));
+        call(student, "POST", "/api/auth/register", new RegisterRequest("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null));
 
         ApiResponse response = call(student, "POST", "/api/auth/login", new LoginRequest("maria@example.com", "wrong-pass"));
 
@@ -210,12 +211,12 @@ class QuizAppApiTest {
 
     private void loginAsTeacher() {
         call(teacher, "POST", "/api/auth/register",
-                new RegisterRequest("teacher@example.com", PASSWORD, Role.TEACHER, INVITE_CODE));
+                new RegisterRequest("teacher@example.com", "Марія", PASSWORD, Role.TEACHER, INVITE_CODE));
         call(teacher, "POST", "/api/auth/login", new LoginRequest("teacher@example.com", PASSWORD));
     }
 
     private void loginAsStudent() {
-        call(student, "POST", "/api/auth/register", new RegisterRequest("maria@example.com", PASSWORD, Role.STUDENT, null));
+        call(student, "POST", "/api/auth/register", new RegisterRequest("maria@example.com", "Марія", PASSWORD, Role.STUDENT, null));
         call(student, "POST", "/api/auth/login", new LoginRequest("maria@example.com", PASSWORD));
     }
 

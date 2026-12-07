@@ -112,7 +112,7 @@ class GoogleFormsApiImportTest {
 
     private static void login(Router router, InMemorySession session, String email, Role role) {
         router.dispatch("POST", "/api/auth/register",
-                BodyReader.of(new RegisterRequest(email, PASSWORD, role, role == Role.TEACHER ? INVITE_CODE : null)), session);
+                BodyReader.of(new RegisterRequest(email, "Тест", PASSWORD, role, role == Role.TEACHER ? INVITE_CODE : null)), session);
         router.dispatch("POST", "/api/auth/login", BodyReader.of(new LoginRequest(email, PASSWORD)), session);
     }
 

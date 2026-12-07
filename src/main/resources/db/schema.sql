@@ -4,10 +4,14 @@
 CREATE TABLE IF NOT EXISTS users (
     id            BIGSERIAL PRIMARY KEY,
     email         VARCHAR(255) NOT NULL UNIQUE,
+    name          VARCHAR(100),
     password_hash VARCHAR(255) NOT NULL,
     role          VARCHAR(20)  NOT NULL,
     created_at    TIMESTAMPTZ  NOT NULL
 );
+
+-- Ім'я з'явилося пізніше: у вже створеній базі колонку треба додати. В акаунтів, створених раніше, воно порожнє.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(100);
 
 CREATE TABLE IF NOT EXISTS quiz (
     id                 BIGSERIAL PRIMARY KEY,

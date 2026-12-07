@@ -32,7 +32,7 @@ public class AuthController {
 
     private ApiResponse register(ApiRequest request) {
         RegisterRequest body = request.body(RegisterRequest.class);
-        User user = auth.register(body.email(), body.password(), body.role(), body.inviteCode());
+        User user = auth.register(body.email(), body.name(), body.password(), body.role(), body.inviteCode());
         return ApiResponse.created(UserView.from(user));
     }
 

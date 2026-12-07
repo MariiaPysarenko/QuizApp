@@ -27,8 +27,7 @@ export function plural(count, one, few, many) {
     return `${count} ${word}`;
 }
 
-/** Частина email до @ з великої літери: maria.k@uni.ua → Maria.k */
-export function firstName(email) {
-    const name = email.split('@')[0];
-    return name.charAt(0).toUpperCase() + name.slice(1);
+/** Перше слово імені для привітання: «Марія Писаренко» → «Марія». */
+export function firstName(user) {
+    return user.name.trim().split(/\s+/)[0];
 }

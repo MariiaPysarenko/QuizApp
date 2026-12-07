@@ -121,7 +121,7 @@ function header(nav = [], path = '') {
                 class: path === href ? 'active' : null,
             }, label))),
         currentUser && h('div', { class: 'account' },
-            h('span', { class: 'account-email' }, currentUser.email),
+            h('span', { class: 'account-email', title: currentUser.email }, currentUser.name),
             h('span', { class: 'badge' }, ROLE_LABELS[currentUser.role]),
             h('button', { class: 'link', type: 'button', onclick: logout }, 'Вийти')));
 }

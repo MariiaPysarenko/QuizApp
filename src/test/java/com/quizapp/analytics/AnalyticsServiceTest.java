@@ -52,6 +52,7 @@ class AnalyticsServiceTest {
         assertThat(ranking).extracting(report -> report.activity().email())
                 .containsExactly("strong@example.com", "weak@example.com");
         assertThat(ranking).extracting(StudentReport::rank).containsExactly(1, 2);
+        assertThat(ranking).extracting(report -> report.activity().name()).containsExactly("strong", "weak");
     }
 
     @Test
@@ -60,12 +61,13 @@ class AnalyticsServiceTest {
         Quiz quiz = quiz(teacher);
         Question q1 = quiz.questions().get(0);
         Question q2 = quiz.questions().get(1);
-        User student = user("student@example.com", Role.STUDENT);
+        User student = users.save(new User(null, "student@example.com", "Марія Писаренко", "hash", Role.STUDENT, T0));
         complete(student, quiz, 0, 3, Duration.ofMinutes(5), List.of(wrong(q1), skipped(q2)));
         complete(student, quiz, 2, 3, Duration.ofMinutes(3), List.of(correct(q1), wrong(q2)));
 
         StudentActivity activity = analytics.studentRanking(teacher.id()).get(0).activity();
 
+        assertThat(activity.name()).isEqualTo("Марія Писаренко");
         assertThat(activity.attempts()).isEqualTo(2);
         assertThat(activity.quizPercents()).containsExactly(0.0, 200.0 / 3);
         assertThat(activity.bestPercent()).isEqualTo(200.0 / 3);
@@ -136,7 +138,7 @@ class AnalyticsServiceTest {
     // ---------- helpers ----------
 
     private User user(String email, Role role) {
-        return users.save(new User(null, email, "hash", role, T0));
+        return users.save(new User(null, email, null, "hash", role, T0));
     }
 
     /** Квіз із двома запитаннями: на 2 бали і на 1 бал. */
