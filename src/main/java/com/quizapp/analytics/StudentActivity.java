@@ -7,6 +7,7 @@ import java.util.List;
 /**
  * Показники одного студента за квізами одного викладача.
  *
+ * @param name             ім'я студента для показу викладачу
  * @param quizPercents     результати завершених спроб у відсотках, від найстарішої
  * @param mistakes         скільки разів студент відповів неправильно або пропустив запитання в квізах
  * @param openMistakes     запитання, остання відповідь на які досі неправильна
@@ -17,6 +18,7 @@ import java.util.List;
  */
 public record StudentActivity(long studentId,
                               String email,
+                              String name,
                               List<Double> quizPercents,
                               int mistakes,
                               int openMistakes,

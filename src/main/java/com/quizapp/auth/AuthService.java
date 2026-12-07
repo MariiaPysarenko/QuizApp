@@ -41,7 +41,8 @@ public class AuthService {
         this.clock = clock;
     }
 
-    public User register(String email, String password, Role role, String inviteCode) {
+    /** @param name ім'я для привітання й рейтингу, від 2 до 60 символів */
+    public User register(String email, String name, String password, Role role, String inviteCode) {
         String normalizedEmail = normalize(email);
         if (!EMAIL.matcher(normalizedEmail).matches()) {
             throw new ValidationException("Некоректний email");

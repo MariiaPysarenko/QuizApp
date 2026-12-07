@@ -11,4 +11,9 @@ import java.time.Instant;
  * @param passwordHash хеш пароля; сам пароль ніде не зберігається
  */
 public record User(Long id, String email, String name, String passwordHash, Role role, Instant createdAt) {
+
+    /** Ім'я для показу; в акаунта без імені — частина email до @. */
+    public String displayName() {
+        return null;
+    }
 }

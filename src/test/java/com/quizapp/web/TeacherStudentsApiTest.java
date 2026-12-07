@@ -60,6 +60,7 @@ class TeacherStudentsApiTest {
         StudentReportView row = ranking.get(0);
         assertThat(row.rank()).isEqualTo(1);
         assertThat(row.email()).isEqualTo("maria@example.com");
+        assertThat(row.name()).isEqualTo("Тест");
         assertThat(row.attempts()).isEqualTo(1);
         assertThat(row.averagePercent()).isEqualTo(66.7);
         assertThat(row.recentPercents()).containsExactly(66.7);
@@ -89,7 +90,7 @@ class TeacherStudentsApiTest {
 
     private void login(InMemorySession session, String email, Role role) {
         call(session, "POST", "/api/auth/register",
-                new RegisterRequest(email, PASSWORD, role, role == Role.TEACHER ? INVITE_CODE : null));
+                new RegisterRequest(email, "Тест", PASSWORD, role, role == Role.TEACHER ? INVITE_CODE : null));
         call(session, "POST", "/api/auth/login", new LoginRequest(email, PASSWORD));
     }
 

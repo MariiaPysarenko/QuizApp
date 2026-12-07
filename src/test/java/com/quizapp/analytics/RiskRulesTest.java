@@ -107,7 +107,7 @@ class RiskRulesTest {
     }
 
     private static StudentActivity activity(List<Double> percents, int openMistakes, Instant lastActivity) {
-        return new StudentActivity(1, "student@example.com", percents, openMistakes, openMistakes, 0, 0,
+        return new StudentActivity(1, "student@example.com", "Студент", percents, openMistakes, openMistakes, 0, 0,
                 Duration.ZERO, lastActivity);
     }
 }
